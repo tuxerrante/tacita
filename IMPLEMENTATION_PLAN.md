@@ -1,10 +1,10 @@
 # Tacita Implementation Plan
 
 Status: Milestone 0 contract re-frozen; Milestones 1 to 3 complete; the
-development lane failed, so the inferred lane fails without holdout evaluation
+development lane failed, so the inferred lane fails without holdout evaluation;
+the Milestone 5 decision on that failure is recorded
 
-Active milestone: Milestone 5 — human product decision on the failed inferred
-lane; Milestone 4 has not started
+Active milestone: Milestone 4 — cold-start profile evaluation
 
 Product implementation: limited to the frozen evidence-first experiment
 
@@ -212,6 +212,39 @@ step 8 produces a lock. If no configuration is selectable, the frozen protocol
 fails the inferred lane without running Tacita on the configuration holdout,
 and Milestone 3 exits with that no-go result.
 
+## 🚦 Milestone 4 delivery sequence
+
+Milestone 4 is built as dependency-safe pull requests with one motivation each.
+Each one updates the document that owns its behavior and is tested on synthetic
+inputs and real temporary repositories. No step reads Proficiency, displays its
+profile candidates, or runs Tacita on it before the timed study:
+
+1. read the tree and bounded blobs at a resolved commit in `internal/gitlog`,
+   under the frozen profile input budgets and the existing vendor and gitlink
+   exclusions;
+2. evaluate the `go-core` and `spf13-idiomatic` tiers in a new
+   `internal/profile` package: the bounded `go mod edit -json` helper, module
+   roots, package directories, the eight frozen rules, applicability with
+   reasons, and the frozen candidate order;
+3. define the profile record that `tacita.report/v1` reserves, with the
+   `profile` candidate origin, profile budgets, profile-wide gates, and the
+   profile review result;
+4. render a decoded report as text, in canonical order, with control and
+   terminal bytes escaped;
+5. add a profile command over one repository and its enabled tiers;
+6. run the timed profile study from the harness: one monotonic clock started
+   before candidate generation, applicable rules presented in the frozen hash
+   order, and the review result and evidence index written at the end;
+7. record the study procedure and the exact Proficiency command in
+   [`docs/experiment.md`](docs/experiment.md), then run the study once and
+   record its outcome there.
+
+Steps 3 and 7 define protocol elements the frozen contract left open. Each is
+recorded as a dated amendment before any Proficiency profile output exists.
+
+Product commands, the policy manifest, and release packaging are planned only
+after step 7 records a passing profile lane.
+
 ## 🔍 Design review records
 
 ### Milestone 3 design review record
@@ -347,9 +380,9 @@ evaluation with rule-level provenance and a time-boxed ratification study.
 Exit: at least three useful profile-origin expectations can be ratified within
 the frozen adoption budget without presenting them as repository-inferred.
 
-### 5. Human product decision
+### 5. Human product decision — recorded 2026-11-30
 
-Choose one:
+The options were:
 
 1. plan proposal, ratification, and diff checking because both required lanes
    passed;
@@ -358,6 +391,14 @@ Choose one:
    or stop; profile evidence cannot make a failed inferred lane pass;
 4. stop or split the product because the evidence does not support one coherent
    workflow.
+
+Decision: option 3 now, with option 4 as the intended outcome. Milestone 4 runs
+first. If its profile lane passes, the product splits: a profile-only workflow
+of proposal, ratification, and diff checking is planned for profile-origin
+expectations, and history mining remains an experiment that ships no policy. The
+failed inferred lane stays failed; revising it still requires a newly
+preregistered run. If the profile lane fails or is inconclusive, this decision
+is reopened.
 
 Enforcement never starts automatically.
 

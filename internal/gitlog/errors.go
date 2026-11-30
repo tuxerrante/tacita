@@ -35,6 +35,11 @@ var (
 	ErrPathIdentityLimit = errors.New("distinct path identity limit exceeded")
 	// ErrComponentIdentityLimit identifies too many distinct eligible components in one run.
 	ErrComponentIdentityLimit = errors.New("distinct component identity limit exceeded")
+	// ErrNotABlob identifies an object ID that names a commit, tree, or tag
+	// where file contents were requested.
+	ErrNotABlob = errors.New("object is not a blob")
+	// ErrBlobSizeLimit identifies a blob larger than the caller's byte limit.
+	ErrBlobSizeLimit = errors.New("blob size limit exceeded")
 
 	// errEndOfStream marks the one position where a streamed grammar may end.
 	// It never reaches a caller.
@@ -136,4 +141,35 @@ func (e *ComponentIdentityLimitError) Error() string {
 
 func (e *ComponentIdentityLimitError) Is(target error) bool {
 	return target == ErrComponentIdentityLimit
+}
+
+// ObjectTypeError reports an object that exists but is not a blob. Type is one
+// of Git's own object type names, never repository-controlled text.
+type ObjectTypeError struct {
+	ID   ObjectID
+	Type string
+}
+
+func (e *ObjectTypeError) Error() string {
+	return fmt.Sprintf("object %s is a %s, want a blob", e.ID, e.Type)
+}
+
+func (e *ObjectTypeError) Is(target error) bool {
+	return target == ErrNotABlob
+}
+
+// BlobSizeLimitError reports a blob whose recorded size exceeds the caller's
+// limit. The blob's contents were not read.
+type BlobSizeLimitError struct {
+	ID    ObjectID
+	Size  uint64
+	Limit int
+}
+
+func (e *BlobSizeLimitError) Error() string {
+	return fmt.Sprintf("blob %s is %d bytes, limit %d", e.ID, e.Size, e.Limit)
+}
+
+func (e *BlobSizeLimitError) Is(target error) bool {
+	return target == ErrBlobSizeLimit
 }

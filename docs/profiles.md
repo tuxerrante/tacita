@@ -113,7 +113,7 @@ contents for these rules.
 
 | Rule ID | Applicability | Proposed expectation | Evidence |
 | --- | --- | --- | --- |
-| `max-package-depth` | At least one Go package directory | Package directories are at most one segment below their nearest module root | Sorted violating package directories and depths |
+| `max-package-depth` | At least one Go package directory | Package directories are at most two segments below their nearest module root, not counting a first segment named `internal`, `cmd`, or `pkg` | Sorted violating package directories and counted depths |
 | `domain-over-layers` | At least one Go package directory | No package directory basename is `service`, `repository`, `controller`, or `domain` | Sorted matching directories |
 | `no-generic-packages` | At least one Go package directory | No package directory basename is `utils`, `helpers`, or `common` | Sorted matching directories |
 | `no-heavy-test-frameworks` | At least one valid `go.mod` | Module requirements exclude Ginkgo and mock-generation frameworks | Module roots and matching requirements |
@@ -128,6 +128,12 @@ go.uber.org/mock
 
 Matching is exact or prefix followed by `/`; plain string-prefix matches do not
 count.
+
+The depth of a package directory is the number of path segments between it and
+its nearest module root. A segment named `internal`, `cmd`, or `pkg` is not
+counted when it is the first segment below that root, so `internal/store/sql`
+has depth 2 and `store/internal/sql` has depth 3. A directory deeper than 2 is
+recorded with its counted depth.
 
 The depth, directory-name, and module-prefix parameters are Tacita-authored
 operationalizations of the pinned source's broader guidance. They are not

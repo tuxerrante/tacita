@@ -296,7 +296,10 @@ func TestFrozenHelperEvaluatesACommit(t *testing.T) {
 				"require go.uber.org/mock v0.5.0\n\nreplace example.com/app => ../\n")},
 			{Path: "go.mod", Data: []byte("module example.com/app\n\ngo 1.25.0\n")},
 		},
-		GoPaths: []string{"main.go", "internal/store/db.go", "tools/gen/main.go", "utils/x.go", "docs/only_test.go"},
+		GoPaths: []string{
+			"main.go", "internal/store/db.go", "internal/store/sql/pg/db.go",
+			"tools/gen/main.go", "utils/x.go", "docs/only_test.go",
+		},
 	}
 
 	result, err := Evaluate(t.Context(), input)
@@ -330,7 +333,7 @@ func TestFrozenHelperEvaluatesACommit(t *testing.T) {
 		}},
 		"spf13-idiomatic/domain-over-layers": {true, nil},
 		"spf13-idiomatic/max-package-depth": {false, []Evidence{
-			{Directory: "internal/store", ModuleRoot: ".", Depth: 2, Violation: true},
+			{Directory: "internal/store/sql/pg", ModuleRoot: ".", Depth: 3, Violation: true},
 		}},
 		"spf13-idiomatic/no-generic-packages": {false, []Evidence{{Directory: "utils", Violation: true}}},
 		"spf13-idiomatic/no-heavy-test-frameworks": {false, []Evidence{{

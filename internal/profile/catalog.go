@@ -131,7 +131,7 @@ var profiles = []Profile{
 				Tier:          TierSpf13Idiomatic,
 				ID:            ruleMaxPackageDepth,
 				Applicability: AppliesToPackageDirectory,
-				Expectation:   "Package directories are at most one segment below their nearest module root",
+				Expectation:   "Package directories are at most two segments below their nearest module root, not counting a first segment named `internal`, `cmd`, or `pkg`",
 			},
 			{
 				Tier:          TierSpf13Idiomatic,

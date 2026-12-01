@@ -10,13 +10,16 @@ const (
 	// goVersionFloor is the frozen floor of `go-version-floor`, in Go toolchain
 	// name syntax.
 	goVersionFloor = "go1.25"
-	// maxPackageDepth is the frozen number of segments a package directory may
-	// sit below its nearest module root.
-	maxPackageDepth = 1
+	// maxPackageDepth is the frozen number of counted segments a package
+	// directory may sit below its nearest module root.
+	maxPackageDepth = 2
 	gopkgInPrefix   = "gopkg.in/"
 )
 
 var (
+	// layoutSegments are the frozen layout directory names `max-package-depth`
+	// does not count when one is the first segment below a module root.
+	layoutSegments = []string{"internal", "cmd", "pkg"}
 	// layerBasenames are the frozen `domain-over-layers` basenames.
 	layerBasenames = []string{"service", "repository", "controller", "domain"}
 	// genericBasenames are the frozen `no-generic-packages` basenames.
@@ -167,9 +170,10 @@ func isDecimal(s string) bool {
 	return true
 }
 
-// maxPackageDepthEvidence records every package directory deeper than the
-// frozen depth below its nearest module root, with that root and depth. A
-// directory under no module root has no depth and is not recorded.
+// maxPackageDepthEvidence records every package directory whose counted depth
+// below its nearest module root exceeds the frozen depth, with that root and
+// counted depth. A directory under no module root has no depth and is not
+// recorded.
 func maxPackageDepthEvidence(modules []module, directories []string) []Evidence {
 	roots := make([]string, 0, len(modules))
 	for _, module := range modules {
@@ -182,7 +186,7 @@ func maxPackageDepthEvidence(modules []module, directories []string) []Evidence 
 		if !found {
 			continue
 		}
-		if depth := depthBelow(root, directory); depth > maxPackageDepth {
+		if depth := countedDepth(root, directory); depth > maxPackageDepth {
 			evidence = append(evidence, Evidence{
 				Directory:  directory,
 				ModuleRoot: root,
@@ -230,6 +234,26 @@ func depthBelow(root, directory string) int {
 		below = directory[len(root)+1:]
 	}
 	return strings.Count(below, string(pathSeparator)) + 1
+}
+
+// countedDepth is depthBelow without a layout segment directly below the
+// module root: `internal/store` counts one segment, and `a/internal/store`
+// counts three.
+func countedDepth(root, directory string) int {
+	depth := depthBelow(root, directory)
+	if depth == 0 {
+		return 0
+	}
+
+	below := directory
+	if root != rootDirectory {
+		below = directory[len(root)+1:]
+	}
+	first, _, _ := strings.Cut(below, string(pathSeparator))
+	if slices.Contains(layoutSegments, first) {
+		depth--
+	}
+	return depth
 }
 
 // matchingBasenames records every package directory whose basename is one of

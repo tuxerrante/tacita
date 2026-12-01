@@ -324,6 +324,8 @@ func TestEncodeRejectsProfileContractViolations(t *testing.T) {
 		"source URL control byte":     func(r *Report) { r.Profiles[0].SourceURL = "https://go.dev/\x1b[31m" },
 		"empty expectation":           func(r *Report) { r.Profiles[0].Expectation = "" },
 		"expectation control byte":    func(r *Report) { r.Profiles[0].Expectation = "line\nbreak" },
+		"expectation C1 control":      func(r *Report) { r.Profiles[0].Expectation = "next\u0085line" },
+		"source URL C1 control":       func(r *Report) { r.Profiles[0].SourceURL = "https://go.dev/\u009b31m" },
 		"expectation not UTF-8":       func(r *Report) { r.Profiles[0].Expectation = "caf\xe9" },
 		"unbounded expectation":       func(r *Report) { r.Profiles[0].Expectation = strings.Repeat("e", maxProfileText+1) },
 		"not applicable without a reason": func(r *Report) {

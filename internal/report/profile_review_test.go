@@ -185,6 +185,7 @@ func TestProfileReviewRejectsInvalidContents(t *testing.T) {
 		"repository object ID":   func(f *ProfileReviewFields) { f.RepositoryObjectID = strings.Repeat("G", 40) },
 		"empty reviewer":         func(f *ProfileReviewFields) { f.Reviewer.ID = "" },
 		"reviewer control byte":  func(f *ProfileReviewFields) { f.Reviewer.ID = "tux\x1b[2J" },
+		"reviewer C1 control":    func(f *ProfileReviewFields) { f.Reviewer.ID = "tux\u009b2J" },
 		"reviewer not UTF-8":     func(f *ProfileReviewFields) { f.Reviewer.ID = "tux\xff" },
 		"unbounded reviewer":     func(f *ProfileReviewFields) { f.Reviewer.ID = strings.Repeat("r", maxReviewerID+1) },
 		"reviewer kind":          func(f *ProfileReviewFields) { f.Reviewer.Kind = "maintainer" },

@@ -217,14 +217,14 @@ func catalogRule(tier string, ruleID string) (profileTier, profileRule, [2]int, 
 	return profileTier{}, profileRule{}, [2]int{}, false
 }
 
-// boundedText reports whether text is non-empty, valid UTF-8 without control
-// characters, and within the profile text bound.
+// boundedText reports whether text is non-empty, valid UTF-8 without C0, DEL,
+// or C1 control characters, and within the profile text bound.
 func boundedText(text string, limit int) bool {
 	if text == "" || len(text) > limit || !utf8.ValidString(text) {
 		return false
 	}
 	return !strings.ContainsFunc(text, func(character rune) bool {
-		return character < 0x20 || character == 0x7f
+		return character < 0x20 || (character >= 0x7f && character <= 0x9f)
 	})
 }
 

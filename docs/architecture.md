@@ -292,6 +292,100 @@ than on a path bound.
 
 This boundary is provisional and under review.
 
+### Commit tree and bounded blobs
+
+`EachTreeEntry` and `ReadBlob` read the state of one commit instead of its
+history. They serve [profile evaluation](profiles.md#common-behavior), which
+evaluates files from the resolved commit and never from a worktree. Inferred
+mining calls neither. Both are methods on the run-scoped repository value, so
+they pass through the same binding step, child environment, configuration
+overrides, and bounded runners as every other command:
+
+```text
+git <repository-target> ls-tree -r -l -z --full-tree <resolved-object-id>^{commit}
+
+git <repository-target> cat-file \
+  --batch-check='%(objectname) %(objecttype) %(objectsize)'
+
+git <repository-target> cat-file blob <blob-object-id>
+```
+
+`EachTreeEntry` streams the first command and hands each entry to a visitor as
+it is decoded. Its argument is validated as a complete lowercase object ID
+before the command runs, and the `^{commit}` peel makes an ID that names a tree
+or a blob a Git failure instead of a listing. Each record is:
+
+```text
+<mode> <type> <object-id> <size>\t<path>\0
+```
+
+The mode is six octal bytes, the object ID 40 lowercase hexadecimal bytes, and
+the size a decimal byte count right-aligned to seven bytes, or `-` for a
+gitlink. The long format is used because `--format` leaves `%(path)` C-quoted
+under `-z`, while the long format emits raw path bytes. The header before the
+tab is Git's own text and is validated whole; the path is read to its NUL
+without interpretation. Without `-t`, the recursive listing names only files,
+symbolic links, and gitlinks, so any other mode and type combination is
+malformed output.
+
+A visited entry carries its path, whether it is a regular file or a symbolic
+link, its blob object ID, and its blob size, so a caller can select and budget
+reads without another Git process. An executable file is a regular file. A
+symbolic link is path evidence only: its blob holds the link's target path, not
+file contents, and the target is never resolved or followed. `ReadBlob` takes an
+object ID and cannot tell what a blob is used for, so a caller reads only the
+blobs of regular-file entries.
+
+The [component projection](#component-projection) exclusions apply to the
+listing. A path with a segment that is exactly `vendor` and a gitlink are never
+visited; they are counted as path-scope `vendor_path` and `gitlink_path`
+exclusions, and a vendored gitlink counts only as `vendor_path`.
+
+Entries arrive in the order Git lists them, which for a well-formed tree is
+ascending byte order of the full path. The decoder does not verify that order or
+the uniqueness of paths, so a consumer that depends on either checks it.
+
+Nothing is retained across entries. The listing is bounded by the 1 GiB
+captured-stdout budget in [resource limits](#resource-limits); every narrower
+budget, such as the [profile budgets](profiles.md#common-behavior), belongs to
+the caller, which stops the listing by returning an error from the visitor.
+Excluded entries never reach the visitor, so a caller's budget counts eligible
+entries only. An early stop follows the
+[bounded streaming contract](#bounded-streaming-contract): cancel the child,
+drain stdout to EOF, wait, and return the visitor's error unchanged.
+
+The listing reads tree objects and blob headers. `ls-tree -l` exits
+successfully and prints `BAD` as the size of a blob it cannot read, and fails
+on a tree it cannot read. Either case runs one bounded diagnostic over exactly
+the objects the listing reads, this commit's trees and blobs:
+
+```text
+git <repository-target> rev-list \
+  --quiet --objects --no-walk --missing=print <resolved-object-id>
+```
+
+Its candidates go through the same bounded `cat-file --batch-check` confirmation
+as a failed first-parent walk. The failure becomes `incomplete_repository` only
+when every reported object is confirmed missing; otherwise it stays a
+conservative Git failure. A visitor's own error is never classified this way.
+
+`ReadBlob` returns the exact bytes of one blob under a caller-supplied byte
+limit. It validates the object ID, then reads the object's type and size from
+one batch-check record before requesting any content:
+
+- `<object-id> missing` is an incomplete repository;
+- a commit, tree, or tag is a typed not-a-blob error;
+- a size above the limit is a typed size-limit error carrying the recorded size,
+  and the contents are not read;
+- a blob of exactly the limit is read.
+
+The content read is then capped at the recorded size, and output of any other
+length is malformed. The blob is named by object ID, never by path, so no text
+conversion, filter, attribute, or worktree file takes part. The limit itself
+cannot exceed the captured-stdout budget.
+
+This boundary is provisional and under review.
+
 ## Supported experiment environment
 
 The first experiment supports:
@@ -525,7 +619,9 @@ Normalization must:
   desynchronized stream fails instead of misattributing paths to an event;
 - exclude the root event as `root` even when it also has no eligible paths, so
   exclusion reasons stay disjoint and countable;
-- avoid reading file contents or historical blobs during the first experiment.
+- avoid reading file contents or historical blobs for inferred mining. The
+  only content read in the first experiment is the bounded profile read
+  described in [commit tree and bounded blobs](#commit-tree-and-bounded-blobs).
 
 Path bytes may contain spaces, tabs, newlines, leading dashes, and non-UTF-8
 data. Parser boundaries must not depend on line-oriented text.

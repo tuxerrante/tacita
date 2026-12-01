@@ -282,7 +282,7 @@ func (d *changeDecoder) readRecord(reader *bufio.Reader) error {
 		return err
 	}
 
-	path, err := readPath(reader)
+	path, err := readPath(reader, "change record")
 	if err != nil {
 		return err
 	}
@@ -425,7 +425,8 @@ func parseRecordHeader(header []byte) (bool, error) {
 
 // readPath reads one NUL-terminated path. Path bytes receive no interpretation:
 // no cleaning, case folding, Unicode normalization, or filesystem access.
-func readPath(reader *bufio.Reader) (string, error) {
+// record names the grammar the path belongs to in a failure.
+func readPath(reader *bufio.Reader, record string) (string, error) {
 	var path strings.Builder
 
 	for {
@@ -437,7 +438,7 @@ func readPath(reader *bufio.Reader) (string, error) {
 		if errors.Is(err, bufio.ErrBufferFull) {
 			continue
 		}
-		return "", fmt.Errorf("%w: change record ended mid-path: %w", errTruncatedStream, err)
+		return "", fmt.Errorf("%w: %s ended mid-path: %w", errTruncatedStream, record, err)
 	}
 
 	// Every fragment loop above ends on the terminator, which is not part of
@@ -445,7 +446,7 @@ func readPath(reader *bufio.Reader) (string, error) {
 	value := path.String()
 	value = value[:len(value)-1]
 	if value == "" {
-		return "", fmt.Errorf("%w: change record path is empty", ErrMalformedGitOutput)
+		return "", fmt.Errorf("%w: %s path is empty", ErrMalformedGitOutput, record)
 	}
 
 	return value, nil

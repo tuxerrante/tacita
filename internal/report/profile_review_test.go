@@ -21,11 +21,20 @@ func studyReport(tb testing.TB) (Report, []byte) {
 
 	report := profileReport()
 	report.Repository.ResolvedCommit = Proficiency().Commit
+	report.Limitations = studyLimitations()
 	encoded, err := Encode(report)
 	if err != nil {
 		tb.Fatalf("Encode(study report) error = %v", err)
 	}
 	return report, encoded
+}
+
+// studyLimitations are the adoption disclosures and the profile opinion
+// disclosure, in canonical order.
+func studyLimitations() []string {
+	limitations := append(slices.Clone(adoptionLimitations), "profile_policy_opinion")
+	slices.Sort(limitations)
+	return limitations
 }
 
 // decided is one decision and the clock reading it was entered at.
@@ -318,6 +327,7 @@ func failedStudyReport(tb testing.TB) []byte {
 	report.Kind = kindProfile
 	report.Repository.ResolvedCommit = Proficiency().Commit
 	report.Failure = &Failure{Code: "malformed_profile_input", Operation: "profile"}
+	report.Limitations = studyLimitations()
 	encoded, err := Encode(report)
 	if err != nil {
 		tb.Fatalf("Encode(failed study report) error = %v", err)
@@ -476,6 +486,14 @@ func TestBuildEvidenceRejectsAnInconsistentProfileStudy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	undisclosed := study
+	undisclosed.Limitations = []string{"profile_policy_opinion"}
+	undisclosedBytes, err := Encode(undisclosed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	undisclosedReview := passingReview(t)
+	undisclosedReview.ReportDigest = Digest(undisclosedBytes)
 	otherReport := passingReview(t)
 	otherReport.ReportDigest = strings.Repeat("d", 64)
 	fewer := reviewOf(t, nil, 0, outcomeFail, ReasonTooFewApplicable)
@@ -488,6 +506,7 @@ func TestBuildEvidenceRejectsAnInconsistentProfileStudy(t *testing.T) {
 		"review of a failed report":             {Report: failedStudyReport(t), Review: review},
 		"complete report without its review":    {Report: report},
 		"report of one tier":                    {Report: oneTierBytes, Review: review},
+		"report without adoption limitations":   {Report: undisclosedBytes, Review: encodedReview(t, undisclosedReview)},
 		"malformed review":                      {Report: report, Review: []byte("{}\n")},
 		"review of another report":              {Report: report, Review: encodedReview(t, otherReport)},
 		"review of fewer candidates":            {Report: report, Review: encodedReview(t, fewer)},

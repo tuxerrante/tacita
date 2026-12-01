@@ -110,8 +110,22 @@ func conjunction(lanes []LaneOutcome) string {
 	return outcome
 }
 
+// adoptionLimitations are the disclosures every adoption report carries: the
+// three every report of the experiment carries and the four specific to an
+// adoption study. A study report without one of them is not evidence.
+var adoptionLimitations = []string{
+	"evidence_metadata_confidential",
+	"human_inspected_holdout",
+	"self_attested_freeze",
+	"single_configuration_holdout",
+	"single_reviewer",
+	"small_review_sample",
+	"timing_label_coupling",
+}
+
 // profileLane decides the profile lane from the recorded study and lists its
-// artifacts. Without a study the lane has not run. A report that is not
+// artifacts. Without a study the lane has not run. A study report must carry
+// every adoption limitation. A report that is not
 // complete fails the lane and has no review result; a complete report needs
 // the review result of exactly its applicable candidates, whose outcome the
 // lane takes: an interrupted review leaves it inconclusive.
@@ -128,6 +142,11 @@ func profileLane(study *ProfileStudy) (LaneOutcome, []Artifact, error) {
 	commit, run := proficiency.Commit, profileStudyRun
 	if report.Kind != kindProfile || report.Repository.ResolvedCommit != commit {
 		return lane, nil, invalid("profile study report is not a profile report of the frozen %s commit", proficiency.Name)
+	}
+	for _, code := range adoptionLimitations {
+		if !slices.Contains(report.Limitations, code) {
+			return lane, nil, invalid("profile study report does not disclose the %s limitation", code)
+		}
 	}
 	artifacts := []Artifact{{
 		Kind: ArtifactProfileReport, RepositoryObjectID: &commit, Run: &run, Digest: Digest(study.Report),

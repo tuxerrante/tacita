@@ -700,8 +700,13 @@ The field names are `schema`, `experiment_id` (`tacita-experiment-1`),
 A `profile_review_result` is recorded only beside its `profile_report`, which
 is a `profile` report of the Proficiency commit with both tiers enabled, and
 only when its report digest, repository object ID, and candidates are that
-report's. The profile adoption study's outcome is carried by the profile lane;
-it adds no `product_review_gates` record.
+report's. A `profile_report` is recorded only when it carries every limitation
+[`experiment.md`](experiment.md) requires of an adoption report:
+`evidence_metadata_confidential`, `human_inspected_holdout`,
+`self_attested_freeze`, `single_configuration_holdout`, `single_reviewer`,
+`small_review_sample`, and `timing_label_coupling`. The profile adoption
+study's outcome is carried by the profile lane; it adds no
+`product_review_gates` record.
 
 Sidecars cover every corpus repository's runs 1 and 2. Until a blinded review
 exists, the inferred lane fails, with a lane failure reason, exactly when the

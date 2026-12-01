@@ -25,6 +25,12 @@ const (
 	ArtifactReviewManifest     = "review_manifest"
 	ArtifactReviewResult       = "review_result"
 	ArtifactOperationalSidecar = "operational_sidecar"
+	// The profile adoption study's report and review result.
+	ArtifactProfileReport       = "profile_report"
+	ArtifactProfileReviewResult = "profile_review_result"
+	// profileStudyRun is the run number of the profile adoption study, which
+	// runs once.
+	profileStudyRun = 1
 )
 
 // Lanes and their outcome reasons.
@@ -41,11 +47,15 @@ var (
 	artifactKinds = []string{
 		ArtifactDevelopmentLock, ArtifactAnalyticalReport, ArtifactReviewManifest,
 		ArtifactReviewResult, ArtifactOperationalSidecar,
+		ArtifactProfileReport, ArtifactProfileReviewResult,
 	}
 	laneReasons = []string{
 		ReasonHoldoutNotRun, LaneControlFailed, LaneNondeterministicReport,
 		ReasonNoSelectableConfiguration, ReasonLaneNotRun, LaneOperationalLimit, LaneReportNotComplete,
+		ReasonAdoptionTimeLimit, ReasonExternalInterruption, ReasonTooFewAccepted, ReasonTooFewApplicable,
 	}
+	// profileFailureReasons are the reasons a reviewed profile lane fails.
+	profileFailureReasons = []string{ReasonAdoptionTimeLimit, ReasonTooFewAccepted, ReasonTooFewApplicable}
 )
 
 // EvidenceIndex is the canonical tacita.evidence/v1 envelope of one recorded
@@ -196,8 +206,8 @@ func optionalRun(run *int) int {
 // validateEvidenceIndex requires the frozen schema and experiment, known
 // artifact kinds in index order with valid digests and calibration-corpus
 // repositories, a sidecar for both runs of every corpus repository, known
-// outcomes, both lanes in their pre-review states, and an experiment outcome
-// that is the lanes' conjunction.
+// outcomes, the inferred lane in its pre-review state, a profile lane its
+// artifacts support, and an experiment outcome that is the lanes' conjunction.
 func validateEvidenceIndex(fields EvidenceFields) error {
 	if fields.Schema != EvidenceSchema || fields.ExperimentID != ExperimentID {
 		return invalid("evidence schema %q experiment %q", fields.Schema, fields.ExperimentID)
@@ -209,6 +219,9 @@ func validateEvidenceIndex(fields EvidenceFields) error {
 			(!lock && (corpusPosition(artifact.RepositoryObjectID) == len(CalibrationCorpus()) ||
 				*artifact.Run < 1 || *artifact.Run > runsPerRepository)) {
 			return invalid("evidence artifact %d", index)
+		}
+		if profileArtifact(artifact) && (*artifact.RepositoryObjectID != proficiency.Commit || *artifact.Run != profileStudyRun) {
+			return invalid("evidence artifact %d is not the profile adoption study's single run", index)
 		}
 		if index > 0 && compareArtifacts(fields.Artifacts[index-1], artifact) >= 0 {
 			return invalid("evidence artifacts not in strict kind, repository, and run order at %d", index)
@@ -337,14 +350,49 @@ func gatesAllowLock(fields EvidenceFields) bool {
 	return true
 }
 
-// validateLaneStates pins the lanes to what a calibration index can record
-// before any review: the profile lane has not run, and the inferred lane
-// fails without a lock and is inconclusive, awaiting the holdout, with one
-// that every gate allowed.
+// profileArtifact reports whether an artifact belongs to the profile adoption
+// study.
+func profileArtifact(artifact Artifact) bool {
+	return artifact.Kind == ArtifactProfileReport || artifact.Kind == ArtifactProfileReviewResult
+}
+
+// validateProfileLane pins the profile lane to what its artifacts support:
+// not run without them, failed on a report that is not complete when the
+// report has no review result, and otherwise a review result's outcome.
+func validateProfileLane(fields EvidenceFields) error {
+	lane := fields.Lanes[1]
+	hasReport := slices.ContainsFunc(fields.Artifacts, func(artifact Artifact) bool {
+		return artifact.Kind == ArtifactProfileReport
+	})
+	hasReview := slices.ContainsFunc(fields.Artifacts, func(artifact Artifact) bool {
+		return artifact.Kind == ArtifactProfileReviewResult
+	})
+	switch {
+	case hasReview && !hasReport:
+		return invalid("evidence holds a profile review result without its profile report")
+	case !hasReport:
+		if lane.Outcome != outcomeInconclusive || reasonOf(lane) != ReasonLaneNotRun {
+			return invalid("evidence profile lane without profile artifacts must be inconclusive with %s", ReasonLaneNotRun)
+		}
+	case !hasReview:
+		if lane.Outcome != outcomeFail || reasonOf(lane) != LaneReportNotComplete {
+			return invalid("evidence profile lane without a review result must fail with %s", LaneReportNotComplete)
+		}
+	case lane.Outcome == outcomeFail && !slices.Contains(profileFailureReasons, reasonOf(lane)),
+		lane.Outcome == outcomeInconclusive && reasonOf(lane) != ReasonExternalInterruption:
+		return invalid("evidence profile lane %q reason %q is not a review result's", lane.Outcome, reasonOf(lane))
+	}
+
+	return nil
+}
+
+// validateLaneStates pins the lanes to what the index's artifacts support:
+// the profile lane follows the profile study's artifacts, and the inferred
+// lane fails without a lock and is inconclusive, awaiting the holdout, with
+// one that every gate allowed.
 func validateLaneStates(fields EvidenceFields) error {
-	profile := fields.Lanes[1]
-	if profile.Outcome != outcomeInconclusive || reasonOf(profile) != ReasonLaneNotRun {
-		return invalid("evidence profile lane must be inconclusive with %s before Milestone 4", ReasonLaneNotRun)
+	if err := validateProfileLane(fields); err != nil {
+		return err
 	}
 
 	inferred := fields.Lanes[0]

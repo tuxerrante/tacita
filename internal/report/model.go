@@ -152,10 +152,6 @@ type Control struct {
 	Outcome            string  `json:"outcome"`
 }
 
-// Profile is a profile-lane record. The profile lane is not implemented, so
-// any profile record is a decoding error.
-type Profile struct{}
-
 // PreregisteredCheck records a preregistered pair's diagnostics.
 type PreregisteredCheck struct {
 	ID                 string   `json:"id"`

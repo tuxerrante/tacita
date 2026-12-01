@@ -1,7 +1,7 @@
 # Report Contract v1
 
 This document owns the machine-readable experiment report, development lock,
-review manifest, canonical encoding, and operational sidecar.
+review manifest, review results, canonical encoding, and operational sidecar.
 
 ## Canonical JSON
 
@@ -44,8 +44,14 @@ tacita-candidate-v1, origin, antecedent bytes_b64url, consequent bytes_b64url
 ```
 
 Profile candidate IDs replace antecedent and consequent with tier and rule ID.
+Both are frozen ASCII identifiers and enter the hash as written, not as
+`bytes_b64url`:
 
-Worked vector:
+```text
+tacita-candidate-v1, profile, tier, rule ID
+```
+
+Worked vectors:
 
 ```text
 antecedent bytes: config
@@ -54,6 +60,11 @@ consequent bytes: charts/kapparmor
 consequent bytes_b64url: Y2hhcnRzL2thcHBhcm1vcg
 candidate ID:
 dd2fbb9a369995a25ef008e95a8b6027ebc4b72f44acd0689d933600f1150dbb
+
+tier: go-core
+rule ID: module-topology
+profile candidate ID:
+cea6bdcca635504699b3d5f0a75df225967cc7993d22bc9d692f1124b6c2012d
 ```
 
 ## `tacita.report/v1`
@@ -88,7 +99,7 @@ report may contain failed gates.
 
 `tool` fields are `tacita_version`, `tacita_binary_sha256`, `git_version`, and
 `go_helper_version`, in that order. The optional helper version is `null` when
-no profile helper ran.
+no profile helper ran. A profile report names only the frozen `go1.27.0`.
 
 `repository` fields are `object_format`, `root_commit`, `resolved_commit`,
 `reachable_commits`, `first_parent_events`, `single_parent_events`, and
@@ -132,6 +143,23 @@ cannot hold the size of the report that contains it, so these six records set
 its failure code, and the encoder still enforces the report byte budget.
 Every other record's `observed` is non-negative and its `outcome` is `pass`
 exactly when `observed` is at most `limit`.
+
+Profile evaluation adds these budget IDs, units, and limits:
+
+| ID | Unit | Limit |
+| --- | --- | ---: |
+| `profile_go_mod_bytes` | bytes | 1,048,576 |
+| `profile_go_mod_files` | files | 32 |
+| `profile_go_paths` | paths | 100,000 |
+| `profile_helper_elapsed` | nanoseconds | 10,000,000,000 |
+| `profile_helper_stderr` | bytes | 1,048,576 |
+| `profile_helper_stdout` | bytes | 16,777,216 |
+
+`profile_go_mod_files` observes the `go.mod` files read, `profile_go_mod_bytes`
+the largest of them, and `profile_go_paths` the `.go` path entries read. The
+three `profile_helper_*` records bound one helper invocation. They are enforced
+by stopping the helper at the limit rather than counted, and elapsed time is a
+runtime duration, so they set `observed` and `outcome` to `null`.
 
 Each exclusion record contains `scope`, `reason`, and `count`. Only the frozen
 scope and reason pairs below are valid. Scope is `event`
@@ -206,9 +234,94 @@ Calibration and control reports set candidate evidence arrays empty while
 retaining total evidence counts. Full evidence is generated only for the
 selected configuration's development diagnostics and holdout backtest.
 
+Every record of `candidates` has origin `inferred`. Profile candidates are the
+applicable records of `profiles`.
+
+### Profile records
+
 Profile records use the same ID and provenance fields defined in
 [`profiles.md`](profiles.md), plus applicability, compliance evidence, and
-optional non-applicability reason.
+optional non-applicability reason. A report holds one record per rule of each
+enabled tier, applicable or not, ordered by tier (`go-core`, then
+`spf13-idiomatic`) and then by rule ID bytes. Each record contains, in this
+order:
+
+| Field | Type | Contract |
+| --- | --- | --- |
+| `id` | string | The profile candidate ID of `tier` and `rule_id` |
+| `origin` | string | Always `profile` |
+| `tier` | string | `go-core` or `spf13-idiomatic` |
+| `rule_id` | string | A frozen rule ID of that tier |
+| `profile_version` | string | `go-core/v1` or `spf13-idiomatic/v1`, matching `tier` |
+| `source_url` | string | The rule's source: an `https://` URL of printable characters without spaces, at most 2,048 bytes |
+| `source_commit` | string or null | The tier's pinned source commit; `null` for `go-core`, whose source is not a pinned revision |
+| `expectation` | string | The rule's frozen expectation text: non-empty UTF-8 without control characters, at most 2,048 bytes |
+| `applicable` | boolean | Whether the rule applies at the resolved commit |
+| `not_applicable_reason` | string or null | `profile_not_applicable` exactly when `applicable` is `false` |
+| `complies` | boolean or null | Whether the tree meets the expectation; `null` exactly when `applicable` is `false` |
+| `evidence` | array | Evidence facts in canonical order; empty when `applicable` is `false` |
+
+Tier, rule ID, version, and source commit outside the frozen catalog of
+[`profiles.md`](profiles.md) are encoding and decoding errors. An applicable
+record is the profile candidate that review presents; a record that is not
+applicable emits no candidate. The reason does not repeat which input was
+missing, because each rule's applicability condition is frozen with the rule.
+
+Each evidence fact contains `module_root`, `module_path`, `go_directive`,
+`directory`, `depth`, `replacement`, `requirement`, and `violation`, in that
+order. `violation` is a boolean; every other field is `null` when the fact does
+not carry it, and a fact carries at least one of them:
+
+- `module_root`, `module_path`, `go_directive`, and `directory` are byte
+  identities;
+- `depth` is a non-negative integer;
+- `replacement` holds `old_path`, `old_version`, `new_path`, and `new_version`,
+  and `requirement` holds `path` and `version`, all byte identities. An empty
+  version is the directive's own empty version.
+
+Facts are in strictly ascending order, compared field by field in the order
+above, a `null` field before any value, byte identities by their bytes, depth
+numerically, `replacement` and `requirement` by their fields in order, and
+`false` before `true`. `complies` is `false` exactly when at least one fact has
+`violation` set. Evidence is not sampled; the report byte budget bounds it.
+
+A `profile` report holds empty `configurations`, `partitions`, `exclusions`,
+`candidates`, `baselines`, `controls`, `preregistered_checks`, and `metrics`
+arrays, and its only gate is the profile-wide gate below. Profile records and
+that gate appear in no other kind of report. `repository`, `limitations`, and
+`failure` keep their contracts.
+
+A `complete` profile report additionally holds:
+
+- every rule of at least one tier, and every rule of each tier it holds;
+- applicability that agrees across the rules sharing a condition: the five
+  rules that need a valid `go.mod` apply together, and so do the three that
+  need a Go package directory;
+- `tool.go_helper_version` set exactly when the `go.mod` rules apply;
+- exactly the profile budget records, each observed budget passing: the six
+  profile budgets, `elapsed_time`, `git_stderr`, `git_stdout`,
+  `operational_sidecar_bytes`, `peak_resident_memory`, `report_bytes`, and
+  `report_rows`;
+- exactly one gate, `applicable_profile_candidates`.
+
+A `failed` profile report holds no profile record and no gate. Malformed
+`go.mod` content and duplicate module paths fail with
+`malformed_profile_input`. A missing Go 1.27.0 toolchain, a helper that exits
+unsuccessfully, and helper output that is not the documented JSON fail with
+`profile_helper_failure`. Exhausting a profile budget fails with that budget's
+code:
+
+| Budget | Failure code |
+| --- | --- |
+| `profile_go_mod_bytes` | `budget_profile_go_mod_bytes` |
+| `profile_go_mod_files` | `budget_profile_go_mod_files` |
+| `profile_go_paths` | `budget_profile_go_paths` |
+| `profile_helper_elapsed` | `budget_profile_helper_elapsed` |
+| `profile_helper_stderr` | `budget_profile_helper_stderr` |
+| `profile_helper_stdout` | `budget_profile_helper_stdout` |
+
+Such a failure sets `limit` to the frozen limit and `observed` either to `null`
+or to a count above it.
 
 Each preregistered check contains `id`, antecedent and consequent byte
 identities, raw opportunity, raw support, weighted confidence, weighted lift,
@@ -242,9 +355,6 @@ Control IDs are `template_origin` and `young_repository`. A control record
 holds `configuration_id` (`null`), `id`, `inferred_candidates`,
 `root_event_excluded`, and `outcome`, sorted by ID. Development repository
 reports have no control records.
-
-Report v1 has no profile record yet, so any element of `profiles` is a
-decoding error until the profile lane defines one.
 
 A metric is:
 
@@ -293,6 +403,18 @@ configuration ID. `unweighted_gain` is omitted for a `unit` configuration,
 whose baseline is itself. A gate over both micro and macro adherence reports
 the smaller of the two differences as its metric.
 
+The stable profile-wide gate ID is:
+
+```text
+applicable_profile_candidates
+```
+
+Its configuration ID is `null`, its operator is `>=`, and its threshold is 3,
+the number of applicable candidates the adoption study needs before timing can
+pass. Its metric is the number of applicable profile records in the report. It
+is `pass` exactly when that number is at least 3 and `fail` otherwise; it is
+never `inconclusive`.
+
 Stable undefined-metric reasons are:
 
 ```text
@@ -328,6 +450,12 @@ budget_elapsed
 budget_memory
 budget_report_rows
 budget_report_bytes
+budget_profile_go_mod_bytes
+budget_profile_go_mod_files
+budget_profile_go_paths
+budget_profile_helper_elapsed
+budget_profile_helper_stderr
+budget_profile_helper_stdout
 cancelled
 internal_invariant
 ```
@@ -372,8 +500,8 @@ Tacita's own accounting observed the limit before external termination.
 For the 100,000-row budget, one row is one partition, exclusion, candidate,
 candidate-evidence event, baseline, control, profile, preregistered check,
 metric diagnostic, gate, limitation, or failure record. Path records retained
-inside one candidate-evidence event do not add rows. Top-level scalar objects
-do not add rows.
+inside one candidate-evidence event and evidence facts retained inside one
+profile record do not add rows. Top-level scalar objects do not add rows.
 
 ## `tacita.grid/v1`
 
@@ -451,6 +579,73 @@ is `external_interruption`. The result digest is SHA-256 over the preceding
 canonical fields. The result never modifies the immutable analytical report or
 review manifest.
 
+## 🔍 `tacita.profile-review-result/v1`
+
+The profile review result records one timed profile adoption study. The study
+has no review manifest: it presents every applicable profile candidate of one
+profile report, and the result names that report by digest. Its fields appear
+in this order:
+
+1. `schema`: `tacita.profile-review-result/v1`;
+2. `report_digest`: SHA-256 of the canonical profile report whose candidates
+   were presented;
+3. `repository_object_id`: that report's resolved commit;
+4. `reviewer`: `id`, a free-form identifier, and `kind`, `human` or
+   `automated_agent`;
+5. `candidates`: every applicable profile candidate in presentation order;
+6. `elapsed_duration_ns`: the monotonic clock reading when the study stopped;
+7. `outcome`: `pass`, `fail`, or `invalid`;
+8. `reason`: `null` exactly when the outcome is `pass`;
+9. `result_digest`: SHA-256 over the preceding canonical fields.
+
+The clock starts immediately before candidate generation, and every clock
+reading is nanoseconds since that start. The reviewer `id` is non-empty UTF-8
+without control characters, at most 256 bytes.
+
+Each candidate holds `id`, `origin` (`profile`), `tier`, `rule_id`, `decision`,
+and `decided_at_ns`, in that order. `id` is the profile candidate ID of `tier`
+and `rule_id`. Presentation order is strictly ascending in the frozen
+product-review hash of [`experiment.md`](experiment.md#frozen-samples-and-blinding):
+
+```text
+tacita-product-review-v1, repository object ID, profile-candidate,
+profile, profile tier, rule ID
+```
+
+Worked vector:
+
+```text
+repository object ID: 0123456789abcdef0123456789abcdef01234567
+tier: go-core
+rule ID: module-topology
+presentation hash:
+39fdf3dae940aa7273c04f5897c363885964180eebe32b1fe0ee653e1252d2f2
+```
+
+`decision` is `accept_at_warn` or `reject`, and `decided_at_ns` is the clock
+reading when it was entered. Both are `null` for a candidate the study stopped
+before deciding. Decided candidates form a prefix of the presentation order
+with non-decreasing readings no later than `elapsed_duration_ns`. The study
+stops at the third `accept_at_warn`, whose reading is then
+`elapsed_duration_ns`, and no decision follows one entered after the
+10-minute adoption limit of 600,000,000,000 nanoseconds.
+
+The outcome is derived, in this order:
+
+1. `invalid` with reason `external_interruption` when the study was interrupted
+   from outside, whatever was decided;
+2. `fail` with `too_few_applicable_candidates` when fewer than three candidates
+   exist;
+3. `pass` when the third `accept_at_warn` was entered no later than the limit;
+4. `fail` with `adoption_time_limit` when `elapsed_duration_ns` reached the
+   limit;
+5. `fail` with `too_few_accepted` when every candidate was decided.
+
+A result that stops under the limit with a candidate left undecided is valid
+only as `invalid`. Unknown fields, unknown enum values, and a result over
+1,048,576 bytes are decoding errors. The result never modifies the profile
+report it names.
+
 ## `tacita.evidence/v1`
 
 The evidence index is the final experiment-run envelope. It contains:
@@ -469,9 +664,12 @@ The field names are `schema`, `experiment_id` (`tacita-experiment-1`),
 `lanes`, `experiment_outcome`, and `evidence_digest`:
 
 - each artifact holds `kind` (`development_lock`, `analytical_report`,
-  `review_manifest`, `review_result`, or `operational_sidecar`),
-  `repository_object_id` and `run`, both `null` for the lock, and `digest`.
-  Artifacts are ordered by kind as listed, then by corpus order, then by run;
+  `review_manifest`, `review_result`, `operational_sidecar`, `profile_report`,
+  or `profile_review_result`), `repository_object_id` and `run`, both `null`
+  for the lock, and `digest`. Artifacts are ordered by kind as listed, then by
+  corpus order, then by run. The two profile kinds reference the profile
+  adoption study's canonical profile report and review result; they name the
+  Proficiency commit and run 1, because the study runs once;
 - each analytical gate holds `repository_object_id`, `run`, `outcome`, and
   `passing_configurations`, one per analytical report artifact in the same
   order. Its outcome is `pass` or `fail`. A development report records how many
@@ -490,12 +688,29 @@ The field names are `schema`, `experiment_id` (`tacita-experiment-1`),
   the first lane failure in repository-then-reason order, the order the
   selection summary prints, or `no_selectable_configuration`, and is
   `inconclusive` with `holdout_not_run` once a lock exists. The profile lane
-  is `inconclusive` with `not_run` until Milestone 4;
+  follows the profile artifacts the index holds:
+  - without any, it is `inconclusive` with `not_run`;
+  - with a `profile_report` and no `profile_review_result`, the report is not
+    `complete` and the lane fails with `report_not_complete`;
+  - with both, it takes the review result's outcome: `pass`, `fail` with that
+    result's reason, or `inconclusive` with `external_interruption` when the
+    result is `invalid`;
 - `experiment_outcome` is the lanes' conjunction.
 
+A `profile_review_result` is recorded only beside its `profile_report`, which
+is a `profile` report of the Proficiency commit with both tiers enabled, and
+only when its report digest, repository object ID, and candidates are that
+report's. A `profile_report` is recorded only when it carries every limitation
+[`experiment.md`](experiment.md) requires of an adoption report:
+`evidence_metadata_confidential`, `human_inspected_holdout`,
+`self_attested_freeze`, `single_configuration_holdout`, `single_reviewer`,
+`small_review_sample`, and `timing_label_coupling`. The profile adoption
+study's outcome is carried by the profile lane; it adds no
+`product_review_gates` record.
+
 Sidecars cover every corpus repository's runs 1 and 2. Until a blinded review
-exists, the profile lane is `inconclusive` with `not_run`, and the inferred
-lane fails, with a lane failure reason, exactly when the index holds no lock.
+exists, the inferred lane fails, with a lane failure reason, exactly when the
+index holds no lock.
 A lock is accepted only beside a report for every run, byte-identical reports
 for both runs of each repository, and passing analytical, elapsed, and memory
 gates, the conditions under which the selector can write one.

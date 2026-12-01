@@ -1,10 +1,14 @@
 package report
 
-import "slices"
+import (
+	"cmp"
+	"slices"
+)
 
 // Enumeration values the package itself produces or branches on.
 const (
 	kindCalibration        = "calibration"
+	kindProfile            = "profile"
 	statusComplete         = "complete"
 	statusFailed           = "failed"
 	outcomePass            = "pass"
@@ -19,6 +23,7 @@ const (
 	gateUnweighted         = "unweighted_gain"
 	gateFrequentGain       = "frequent_consequent_gain"
 	gateShuffledGain       = "shuffled_control_gain"
+	gateApplicableProfiles = "applicable_profile_candidates"
 	baselineNoHistory      = "no_history"
 	baselineUnweighted     = "unweighted"
 	codeReportBytes        = "budget_report_bytes"
@@ -28,9 +33,8 @@ const (
 
 // Frozen enumerations. A value outside them is an encoding and decoding error.
 var (
-	kinds        = []string{"backtest", kindCalibration, "profile"}
+	kinds        = []string{"backtest", kindCalibration, kindProfile}
 	statuses     = []string{statusComplete, statusFailed, outcomeInconclusive}
-	origins      = []string{"inferred"}
 	gateOutcomes = []string{outcomeFail, outcomeInconclusive, outcomePass}
 	eventKinds   = []string{"merge-result", "root", "single-parent"}
 	pathStatuses = []string{"A", "D", "M", "T"}
@@ -66,6 +70,12 @@ var (
 		"budget_git_stdout",
 		"budget_memory",
 		"budget_pair_observations",
+		"budget_profile_go_mod_bytes",
+		"budget_profile_go_mod_files",
+		"budget_profile_go_paths",
+		"budget_profile_helper_elapsed",
+		"budget_profile_helper_stderr",
+		"budget_profile_helper_stdout",
 		"budget_report_bytes",
 		"budget_report_rows",
 		"budget_unique_components",
@@ -118,8 +128,10 @@ type gateRequirement struct {
 	threshold float64
 }
 
-// gateRequirements are the frozen development requirements by gate ID.
+// gateRequirements are the frozen development requirements and the
+// profile-wide requirement by gate ID.
 var gateRequirements = map[string]gateRequirement{
+	gateApplicableProfiles:       {operator: ">=", threshold: minimumApplicableProfiles},
 	"adjacent_jaccard":           {operator: ">=", threshold: 0.50},
 	"coverage":                   {operator: ">=", threshold: 0.05},
 	"cutoff_display":             {operator: ">=", threshold: 1},
@@ -146,6 +158,7 @@ type BudgetSpec struct {
 // Budget units.
 const (
 	unitBytes      = "bytes"
+	unitNanosecond = "nanoseconds"
 	unitComponents = "components"
 	unitPairs      = "pairs"
 	unitPaths      = "paths"
@@ -163,7 +176,7 @@ var budgetSpecs = []BudgetSpec{
 	{ID: "distinct_components", Unit: unitComponents, Limit: 50_000},
 	{ID: "distinct_pairs", Unit: unitPairs, Limit: 2_000_000},
 	{ID: "distinct_paths", Unit: unitPaths, Limit: 2_000_000},
-	{ID: "elapsed_time", Unit: "nanoseconds", Limit: 20 * 60 * 1_000_000_000, Unobserved: true},
+	{ID: "elapsed_time", Unit: unitNanosecond, Limit: 20 * 60 * 1_000_000_000, Unobserved: true},
 	{ID: "event_components", Unit: unitComponents, Limit: 100},
 	{ID: "event_paths", Unit: unitPaths, Limit: 2_000},
 	{ID: "first_parent_events", Unit: "events", Limit: 200_000},
@@ -174,6 +187,66 @@ var budgetSpecs = []BudgetSpec{
 	{ID: "peak_resident_memory", Unit: unitBytes, Limit: 2 << 30, Unobserved: true},
 	{ID: "report_bytes", Unit: unitBytes, Limit: maxReportBytes, Unobserved: true},
 	{ID: "report_rows", Unit: "rows", Limit: maxReportRows},
+}
+
+// FrozenProfileBudgets returns a detached copy of the budget records a profile
+// report holds, in budget-ID order: the frozen profile input budgets, the
+// per-invocation helper bounds, and the run-wide budgets that apply to any
+// repository run.
+func FrozenProfileBudgets() []BudgetSpec {
+	specs := slices.Clone(profileBudgetSpecs)
+	for _, spec := range budgetSpecs {
+		if slices.Contains(runWideBudgetIDs, spec.ID) {
+			specs = append(specs, spec)
+		}
+	}
+	slices.SortFunc(specs, func(left, right BudgetSpec) int { return cmp.Compare(left.ID, right.ID) })
+
+	return specs
+}
+
+// runWideBudgetIDs are the calibration-table budgets that bound any
+// repository run, so a profile report holds them too.
+var runWideBudgetIDs = []string{
+	"elapsed_time", "git_stderr", "git_stdout", "operational_sidecar_bytes",
+	"peak_resident_memory", "report_bytes", "report_rows",
+}
+
+// profileBudgetSpecs are the frozen profile input budgets and the bounds on
+// one helper invocation. The helper bounds are enforced by stopping the child
+// and elapsed time is a runtime duration, so those three records carry a null
+// canonical observation.
+var profileBudgetSpecs = []BudgetSpec{
+	{ID: "profile_go_mod_bytes", Unit: unitBytes, Limit: 1 << 20},
+	{ID: "profile_go_mod_files", Unit: "files", Limit: 32},
+	{ID: "profile_go_paths", Unit: unitPaths, Limit: 100_000},
+	{ID: "profile_helper_elapsed", Unit: unitNanosecond, Limit: 10 * 1_000_000_000, Unobserved: true},
+	{ID: "profile_helper_stderr", Unit: unitBytes, Limit: 1 << 20, Unobserved: true},
+	{ID: "profile_helper_stdout", Unit: unitBytes, Limit: 16 << 20, Unobserved: true},
+}
+
+// profileBudgetFailures names the budget each profile budget failure code
+// reports.
+var profileBudgetFailures = map[string]string{
+	"budget_profile_go_mod_bytes":   "profile_go_mod_bytes",
+	"budget_profile_go_mod_files":   "profile_go_mod_files",
+	"budget_profile_go_paths":       "profile_go_paths",
+	"budget_profile_helper_elapsed": "profile_helper_elapsed",
+	"budget_profile_helper_stderr":  "profile_helper_stderr",
+	"budget_profile_helper_stdout":  "profile_helper_stdout",
+}
+
+// budgetSpec finds a frozen budget of either table by ID.
+func budgetSpec(id string) (BudgetSpec, bool) {
+	for _, table := range [][]BudgetSpec{budgetSpecs, profileBudgetSpecs} {
+		for _, spec := range table {
+			if spec.ID == id {
+				return spec, true
+			}
+		}
+	}
+
+	return BudgetSpec{}, false
 }
 
 func oneOf(values []string, value string) bool {

@@ -35,7 +35,9 @@ Every repository byte string is represented as:
 
 `display` is the exact UTF-8 string when the bytes are valid UTF-8 and otherwise
 is `null`. Consumers compare `bytes_b64url`, never `display`. Text output
-escapes control bytes and terminal escape characters.
+renders the bytes themselves through the [text rendering](#text-rendering)
+escaping, so it escapes control bytes and terminal escape characters whether or
+not the bytes are valid UTF-8.
 
 Candidate IDs are SHA-256 over NUL-joined UTF-8 fields with no trailing NUL:
 
@@ -750,3 +752,105 @@ experiment evidence bundle.
 Text is rendered exclusively from a decoded v1 model. It does not recompute
 metrics or gates. Sections follow top-level report order; records retain
 canonical array order. Arbitrary bytes and control characters are escaped.
+
+The rendering is a pure function of the model. It holds no timestamp, color,
+or terminal-width, locale, or environment dependence. Every line ends with one
+LF byte and is never wrapped or truncated, so a long value makes a long line.
+The output is ASCII: bytes `0x20` through `0x7e` and LF.
+
+### Values
+
+Every string of the model is rendered in one of two forms, and a null field
+renders as the marker `(none)`:
+
+- a quoted string, used for every byte identity, `tool` version, `source_url`,
+  `expectation`, and failure `operation`;
+- a word, used for every enumeration value, identifier, object ID, and digest.
+  A non-empty value made only of ASCII letters, digits, and the bytes `.`,
+  `_`, `-`, and `/` renders bare; any other value renders as a quoted string.
+
+A quoted string starts and ends with `"` and renders each byte of the value in
+turn:
+
+| Byte | Rendering |
+| --- | --- |
+| `\` | `\\` |
+| `"` | `\"` |
+| any other byte from `0x20` through `0x7e` | itself |
+| every remaining byte | `\x` and its two lowercase hexadecimal digits |
+
+The escaping works on bytes, not code points, so it needs no `display` string
+and no Unicode table: a non-ASCII character renders as the escapes of its UTF-8
+bytes, U+202E as `\xe2\x80\xae`, and invalid UTF-8 renders the same way. It is
+lossless and unambiguous. Distinct values render distinctly, and reversing the
+table recovers exactly the bytes of `bytes_b64url`.
+
+No value can therefore emit a control byte, an escape sequence, a
+bidirectional control, or a line break, and none can forge renderer structure:
+a line is always a renderer label followed by values, a bare word holds no
+space, `=`, `,`, `:`, `"`, or parenthesis, and a quote inside a quoted string
+is always escaped. Booleans render as `true` and `false`, integers in decimal,
+and decimals as their canonical six-digit strings. A metric renders as its
+value, or as `undefined:` followed by its reason.
+
+### Layout
+
+The first three lines are `schema`, `kind`, and `status`, each as
+`name: value`. Every later section follows one empty line. `tool` and
+`repository` render their name on one line, then each field in canonical order
+as an indented `name: value` line. `failure` renders the same way and is
+omitted when it is `null`.
+
+An array section renders `name: count`, then its records, and is omitted when
+the array is empty. Except for profile records, a record is one line indented
+by two spaces holding `key=value` pairs in canonical field order, separated by
+single spaces. Nested fields use dotted keys, and a list renders its words
+separated by commas. A limitation is one indented word.
+
+A profile record follows one empty line and renders every field:
+
+```text
+profile
+  id: 733197feeaf07a7973b7a9baa33dbe79f9d876e97631a9768fc1203caf38828b
+  origin: profile
+  tier: go-core
+  rule_id: go-version-floor
+  profile_version: go-core/v1
+  source_url: "https://go.dev/ref/mod"
+  source_commit: (none)
+  expectation: "The frozen expectation of go-version-floor."
+  applicable: true
+  not_applicable_reason: (none)
+  current_tree: exceptions
+  evidence: 2
+    fact: module_root="." go_directive="1.27"
+    exception: module_root="tools" go_directive="1.21"
+```
+
+A profile record proposes an expectation for a maintainer to ratify, so text
+presents a tree that does not meet it as holding exceptions to the proposal,
+not as a failure. `current_tree` renders the `complies` field: `complies` for
+`true`, `exceptions` for `false`, and `(none)` for `null`. `evidence` holds the
+number of facts. Each fact is one line, labelled `exception` when its
+`violation` field is set and `fact` otherwise, holding only the fields the fact
+carries. A single profile record renders alone as
+exactly these lines, without the preceding empty line.
+
+Sections that grow with the configuration grid are bounded, and the canonical
+JSON remains the authority for what text omits:
+
+- `gates` renders each gate with a `null` configuration ID in full, then one
+  line per configuration holding `configuration_id` and one `gate ID=outcome`
+  pair per gate of that configuration. Configurations appear in the order the
+  array first names them, and gates in array order. Metrics, thresholds, and
+  reasons of per-configuration gates are not rendered;
+- `baselines` renders `configuration_id`, `id`, and `outcome` of each record
+  with a `null` configuration ID, then `not_rendered` with the number of
+  per-configuration records;
+- `metrics` renders only `not_rendered` with the number of records;
+- `candidates` renders one line per record with every scalar field. Each
+  evidence field renders `total_events` and `events_not_rendered`, the number
+  of retained events that text omits.
+
+A complete calibration report therefore renders one line per configuration,
+one per configuration's gates, and one per displayed candidate.

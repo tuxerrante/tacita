@@ -1,0 +1,235 @@
+schema: tacita.report/v1
+kind: calibration
+status: complete
+
+tool
+  tacita_version: "dev"
+  tacita_binary_sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  git_version: "2.55.0"
+  go_helper_version: (none)
+
+repository
+  object_format: sha1
+  root_commit: 1111111111111111111111111111111111111111
+  resolved_commit: 2222222222222222222222222222222222222222
+  reachable_commits: 10
+  first_parent_events: 10
+  single_parent_events: 9
+  merge_result_events: 0
+
+configurations: 81
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.70;lift=1.25" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=10 minimum_confidence=0.700000 minimum_lift=1.250000
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.70;lift=1.50" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=10 minimum_confidence=0.700000 minimum_lift=1.500000
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.70;lift=2.00" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=10 minimum_confidence=0.700000 minimum_lift=2.000000
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.80;lift=1.25" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=10 minimum_confidence=0.800000 minimum_lift=1.250000
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.80;lift=1.50" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=10 minimum_confidence=0.800000 minimum_lift=1.500000
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.80;lift=2.00" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=10 minimum_confidence=0.800000 minimum_lift=2.000000
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.90;lift=1.25" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=10 minimum_confidence=0.900000 minimum_lift=1.250000
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.90;lift=1.50" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=10 minimum_confidence=0.900000 minimum_lift=1.500000
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.90;lift=2.00" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=10 minimum_confidence=0.900000 minimum_lift=2.000000
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.70;lift=1.25" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=20 minimum_confidence=0.700000 minimum_lift=1.250000
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.70;lift=1.50" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=20 minimum_confidence=0.700000 minimum_lift=1.500000
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.70;lift=2.00" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=20 minimum_confidence=0.700000 minimum_lift=2.000000
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.80;lift=1.25" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=20 minimum_confidence=0.800000 minimum_lift=1.250000
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.80;lift=1.50" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=20 minimum_confidence=0.800000 minimum_lift=1.500000
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.80;lift=2.00" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=20 minimum_confidence=0.800000 minimum_lift=2.000000
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.90;lift=1.25" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=20 minimum_confidence=0.900000 minimum_lift=1.250000
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.90;lift=1.50" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=20 minimum_confidence=0.900000 minimum_lift=1.500000
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.90;lift=2.00" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=20 minimum_confidence=0.900000 minimum_lift=2.000000
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.70;lift=1.25" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=5 minimum_confidence=0.700000 minimum_lift=1.250000
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.70;lift=1.50" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=5 minimum_confidence=0.700000 minimum_lift=1.500000
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.70;lift=2.00" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=5 minimum_confidence=0.700000 minimum_lift=2.000000
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.80;lift=1.25" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=5 minimum_confidence=0.800000 minimum_lift=1.250000
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.80;lift=1.50" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=5 minimum_confidence=0.800000 minimum_lift=1.500000
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.80;lift=2.00" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=5 minimum_confidence=0.800000 minimum_lift=2.000000
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.90;lift=1.25" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=5 minimum_confidence=0.900000 minimum_lift=1.250000
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.90;lift=1.50" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=5 minimum_confidence=0.900000 minimum_lift=1.500000
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.90;lift=2.00" development_lock_digest=(none) size_weight=inverse-component minimum_opportunities=5 minimum_confidence=0.900000 minimum_lift=2.000000
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.70;lift=1.25" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=10 minimum_confidence=0.700000 minimum_lift=1.250000
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.70;lift=1.50" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=10 minimum_confidence=0.700000 minimum_lift=1.500000
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.70;lift=2.00" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=10 minimum_confidence=0.700000 minimum_lift=2.000000
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.80;lift=1.25" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=10 minimum_confidence=0.800000 minimum_lift=1.250000
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.80;lift=1.50" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=10 minimum_confidence=0.800000 minimum_lift=1.500000
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.80;lift=2.00" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=10 minimum_confidence=0.800000 minimum_lift=2.000000
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.90;lift=1.25" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=10 minimum_confidence=0.900000 minimum_lift=1.250000
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.90;lift=1.50" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=10 minimum_confidence=0.900000 minimum_lift=1.500000
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.90;lift=2.00" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=10 minimum_confidence=0.900000 minimum_lift=2.000000
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.70;lift=1.25" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=20 minimum_confidence=0.700000 minimum_lift=1.250000
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.70;lift=1.50" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=20 minimum_confidence=0.700000 minimum_lift=1.500000
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.70;lift=2.00" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=20 minimum_confidence=0.700000 minimum_lift=2.000000
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.80;lift=1.25" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=20 minimum_confidence=0.800000 minimum_lift=1.250000
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.80;lift=1.50" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=20 minimum_confidence=0.800000 minimum_lift=1.500000
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.80;lift=2.00" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=20 minimum_confidence=0.800000 minimum_lift=2.000000
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.90;lift=1.25" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=20 minimum_confidence=0.900000 minimum_lift=1.250000
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.90;lift=1.50" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=20 minimum_confidence=0.900000 minimum_lift=1.500000
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.90;lift=2.00" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=20 minimum_confidence=0.900000 minimum_lift=2.000000
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.70;lift=1.25" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=5 minimum_confidence=0.700000 minimum_lift=1.250000
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.70;lift=1.50" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=5 minimum_confidence=0.700000 minimum_lift=1.500000
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.70;lift=2.00" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=5 minimum_confidence=0.700000 minimum_lift=2.000000
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.80;lift=1.25" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=5 minimum_confidence=0.800000 minimum_lift=1.250000
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.80;lift=1.50" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=5 minimum_confidence=0.800000 minimum_lift=1.500000
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.80;lift=2.00" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=5 minimum_confidence=0.800000 minimum_lift=2.000000
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.90;lift=1.25" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=5 minimum_confidence=0.900000 minimum_lift=1.250000
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.90;lift=1.50" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=5 minimum_confidence=0.900000 minimum_lift=1.500000
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.90;lift=2.00" development_lock_digest=(none) size_weight=pair-normalized minimum_opportunities=5 minimum_confidence=0.900000 minimum_lift=2.000000
+  configuration_id="weight=unit;opportunities=10;confidence=0.70;lift=1.25" development_lock_digest=(none) size_weight=unit minimum_opportunities=10 minimum_confidence=0.700000 minimum_lift=1.250000
+  configuration_id="weight=unit;opportunities=10;confidence=0.70;lift=1.50" development_lock_digest=(none) size_weight=unit minimum_opportunities=10 minimum_confidence=0.700000 minimum_lift=1.500000
+  configuration_id="weight=unit;opportunities=10;confidence=0.70;lift=2.00" development_lock_digest=(none) size_weight=unit minimum_opportunities=10 minimum_confidence=0.700000 minimum_lift=2.000000
+  configuration_id="weight=unit;opportunities=10;confidence=0.80;lift=1.25" development_lock_digest=(none) size_weight=unit minimum_opportunities=10 minimum_confidence=0.800000 minimum_lift=1.250000
+  configuration_id="weight=unit;opportunities=10;confidence=0.80;lift=1.50" development_lock_digest=(none) size_weight=unit minimum_opportunities=10 minimum_confidence=0.800000 minimum_lift=1.500000
+  configuration_id="weight=unit;opportunities=10;confidence=0.80;lift=2.00" development_lock_digest=(none) size_weight=unit minimum_opportunities=10 minimum_confidence=0.800000 minimum_lift=2.000000
+  configuration_id="weight=unit;opportunities=10;confidence=0.90;lift=1.25" development_lock_digest=(none) size_weight=unit minimum_opportunities=10 minimum_confidence=0.900000 minimum_lift=1.250000
+  configuration_id="weight=unit;opportunities=10;confidence=0.90;lift=1.50" development_lock_digest=(none) size_weight=unit minimum_opportunities=10 minimum_confidence=0.900000 minimum_lift=1.500000
+  configuration_id="weight=unit;opportunities=10;confidence=0.90;lift=2.00" development_lock_digest=(none) size_weight=unit minimum_opportunities=10 minimum_confidence=0.900000 minimum_lift=2.000000
+  configuration_id="weight=unit;opportunities=20;confidence=0.70;lift=1.25" development_lock_digest=(none) size_weight=unit minimum_opportunities=20 minimum_confidence=0.700000 minimum_lift=1.250000
+  configuration_id="weight=unit;opportunities=20;confidence=0.70;lift=1.50" development_lock_digest=(none) size_weight=unit minimum_opportunities=20 minimum_confidence=0.700000 minimum_lift=1.500000
+  configuration_id="weight=unit;opportunities=20;confidence=0.70;lift=2.00" development_lock_digest=(none) size_weight=unit minimum_opportunities=20 minimum_confidence=0.700000 minimum_lift=2.000000
+  configuration_id="weight=unit;opportunities=20;confidence=0.80;lift=1.25" development_lock_digest=(none) size_weight=unit minimum_opportunities=20 minimum_confidence=0.800000 minimum_lift=1.250000
+  configuration_id="weight=unit;opportunities=20;confidence=0.80;lift=1.50" development_lock_digest=(none) size_weight=unit minimum_opportunities=20 minimum_confidence=0.800000 minimum_lift=1.500000
+  configuration_id="weight=unit;opportunities=20;confidence=0.80;lift=2.00" development_lock_digest=(none) size_weight=unit minimum_opportunities=20 minimum_confidence=0.800000 minimum_lift=2.000000
+  configuration_id="weight=unit;opportunities=20;confidence=0.90;lift=1.25" development_lock_digest=(none) size_weight=unit minimum_opportunities=20 minimum_confidence=0.900000 minimum_lift=1.250000
+  configuration_id="weight=unit;opportunities=20;confidence=0.90;lift=1.50" development_lock_digest=(none) size_weight=unit minimum_opportunities=20 minimum_confidence=0.900000 minimum_lift=1.500000
+  configuration_id="weight=unit;opportunities=20;confidence=0.90;lift=2.00" development_lock_digest=(none) size_weight=unit minimum_opportunities=20 minimum_confidence=0.900000 minimum_lift=2.000000
+  configuration_id="weight=unit;opportunities=5;confidence=0.70;lift=1.25" development_lock_digest=(none) size_weight=unit minimum_opportunities=5 minimum_confidence=0.700000 minimum_lift=1.250000
+  configuration_id="weight=unit;opportunities=5;confidence=0.70;lift=1.50" development_lock_digest=(none) size_weight=unit minimum_opportunities=5 minimum_confidence=0.700000 minimum_lift=1.500000
+  configuration_id="weight=unit;opportunities=5;confidence=0.70;lift=2.00" development_lock_digest=(none) size_weight=unit minimum_opportunities=5 minimum_confidence=0.700000 minimum_lift=2.000000
+  configuration_id="weight=unit;opportunities=5;confidence=0.80;lift=1.25" development_lock_digest=(none) size_weight=unit minimum_opportunities=5 minimum_confidence=0.800000 minimum_lift=1.250000
+  configuration_id="weight=unit;opportunities=5;confidence=0.80;lift=1.50" development_lock_digest=(none) size_weight=unit minimum_opportunities=5 minimum_confidence=0.800000 minimum_lift=1.500000
+  configuration_id="weight=unit;opportunities=5;confidence=0.80;lift=2.00" development_lock_digest=(none) size_weight=unit minimum_opportunities=5 minimum_confidence=0.800000 minimum_lift=2.000000
+  configuration_id="weight=unit;opportunities=5;confidence=0.90;lift=1.25" development_lock_digest=(none) size_weight=unit minimum_opportunities=5 minimum_confidence=0.900000 minimum_lift=1.250000
+  configuration_id="weight=unit;opportunities=5;confidence=0.90;lift=1.50" development_lock_digest=(none) size_weight=unit minimum_opportunities=5 minimum_confidence=0.900000 minimum_lift=1.500000
+  configuration_id="weight=unit;opportunities=5;confidence=0.90;lift=2.00" development_lock_digest=(none) size_weight=unit minimum_opportunities=5 minimum_confidence=0.900000 minimum_lift=2.000000
+
+budgets: 14
+  id=distinct_components unit=components limit=50000 observed=0 outcome=pass
+  id=distinct_pairs unit=pairs limit=2000000 observed=0 outcome=pass
+  id=distinct_paths unit=paths limit=2000000 observed=0 outcome=pass
+  id=elapsed_time unit=nanoseconds limit=1200000000000 observed=(none) outcome=(none)
+  id=event_components unit=components limit=100 observed=0 outcome=pass
+  id=event_paths unit=paths limit=2000 observed=0 outcome=pass
+  id=first_parent_events unit=events limit=200000 observed=0 outcome=pass
+  id=git_stderr unit=bytes limit=1048576 observed=(none) outcome=(none)
+  id=git_stdout unit=bytes limit=1073741824 observed=(none) outcome=(none)
+  id=operational_sidecar_bytes unit=bytes limit=1048576 observed=(none) outcome=(none)
+  id=pair_observations unit=pairs limit=20000000 observed=0 outcome=pass
+  id=peak_resident_memory unit=bytes limit=2147483648 observed=(none) outcome=(none)
+  id=report_bytes unit=bytes limit=67108864 observed=(none) outcome=(none)
+  id=report_rows unit=rows limit=100000 observed=0 outcome=pass
+
+partitions: 4
+  percentile=60 cutoff_commit=3333333333333333333333333333333333333333 training_first_event=1 training_last_event=6 evaluation_first_event=7 evaluation_last_event=7 eligible_training_transactions=0 eligible_evaluation_transactions=0 displayed_candidates=1
+  percentile=70 cutoff_commit=3333333333333333333333333333333333333333 training_first_event=1 training_last_event=7 evaluation_first_event=8 evaluation_last_event=8 eligible_training_transactions=0 eligible_evaluation_transactions=0 displayed_candidates=0
+  percentile=80 cutoff_commit=3333333333333333333333333333333333333333 training_first_event=1 training_last_event=8 evaluation_first_event=9 evaluation_last_event=9 eligible_training_transactions=0 eligible_evaluation_transactions=0 displayed_candidates=0
+  percentile=90 cutoff_commit=3333333333333333333333333333333333333333 training_first_event=1 training_last_event=9 evaluation_first_event=10 evaluation_last_event=10 eligible_training_transactions=0 eligible_evaluation_transactions=0 displayed_candidates=0
+
+exclusions: 6
+  scope=event reason=event_component_limit count=0
+  scope=event reason=event_path_limit count=0
+  scope=event reason=no_eligible_paths count=0
+  scope=event reason=root_event count=0
+  scope=path reason=gitlink_path count=0
+  scope=path reason=vendor_path count=0
+
+candidates: 1
+  id=dab8f21c21cbcbc2b3feca6318a7aa8f04b119b55440ca688000659c1238112b origin=inferred configuration_id="weight=inverse-component;opportunities=10;confidence=0.70;lift=1.25" partition=60 rank=1 antecedent="hub\xff" consequent="charts/kapparmor" raw_opportunity=5 raw_support=4 weighted_exposure=0.000000 weighted_support=0.000000 weighted_confidence=0.800000 weighted_prevalence=0.000000 weighted_lift=1.250000 supporting_evidence.total_events=4 supporting_evidence.events_not_rendered=0 exception_evidence.total_events=1 exception_evidence.events_not_rendered=0
+
+baselines: 244
+  configuration_id=(none) id=no_history outcome=pass
+  not_rendered=243
+
+controls: 1
+  configuration_id=(none) id=young_repository inferred_candidates=0 root_event_excluded=true outcome=pass
+
+preregistered_checks: 1
+  id=config-to-chart antecedent="config" consequent="charts/kapparmor" raw_opportunity=5 raw_support=4 weighted_confidence=0.800000 weighted_lift=1.250000 eligible=false excluded_by=minimum_confidence,minimum_lift
+
+metrics: 81
+  not_rendered=81
+
+gates: 541
+  configuration_id=(none) id=no_history_control outcome=pass metric=0.000000 operator="<=" threshold=0.000000 reason=(none)
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.70;lift=1.25" adjacent_jaccard=inconclusive coverage=fail cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.70;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.70;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.80;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.80;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.80;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.90;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.90;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=10;confidence=0.90;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.70;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.70;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.70;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.80;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.80;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.80;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.90;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.90;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=20;confidence=0.90;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.70;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.70;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.70;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.80;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.80;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.80;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.90;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.90;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=inverse-component;opportunities=5;confidence=0.90;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.70;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.70;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.70;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.80;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.80;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.80;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.90;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.90;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=10;confidence=0.90;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.70;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.70;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.70;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.80;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.80;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.80;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.90;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.90;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=20;confidence=0.90;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.70;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.70;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.70;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.80;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.80;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.80;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.90;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.90;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=pair-normalized;opportunities=5;confidence=0.90;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive unweighted_gain=inconclusive
+  configuration_id="weight=unit;opportunities=10;confidence=0.70;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=10;confidence=0.70;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=10;confidence=0.70;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=10;confidence=0.80;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=10;confidence=0.80;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=10;confidence=0.80;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=10;confidence=0.90;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=10;confidence=0.90;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=10;confidence=0.90;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=20;confidence=0.70;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=20;confidence=0.70;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=20;confidence=0.70;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=20;confidence=0.80;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=20;confidence=0.80;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=20;confidence=0.80;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=20;confidence=0.90;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=20;confidence=0.90;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=20;confidence=0.90;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=5;confidence=0.70;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=5;confidence=0.70;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=5;confidence=0.70;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=5;confidence=0.80;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=5;confidence=0.80;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=5;confidence=0.80;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=5;confidence=0.90;lift=1.25" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=5;confidence=0.90;lift=1.50" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+  configuration_id="weight=unit;opportunities=5;confidence=0.90;lift=2.00" adjacent_jaccard=inconclusive coverage=inconclusive cutoff_display=inconclusive evaluation_windows_covered=inconclusive frequent_consequent_gain=inconclusive shuffled_control_gain=inconclusive
+
+limitations: 2
+  linux_amd64_only
+  sha1_only

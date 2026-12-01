@@ -177,7 +177,7 @@ func Evaluate(ctx context.Context, input Input) (Result, error) {
 		helperVersion = HelperVersion
 	}
 
-	result, err := evaluateRules(tiers, modules, directories)
+	result, err := evaluateRules(ctx, tiers, modules, directories)
 	if err != nil {
 		return Result{}, err
 	}
@@ -357,7 +357,9 @@ func parseModules(ctx context.Context, parser *helper, files []ModFile) ([]modul
 // evaluateRules applies the enabled profiles to parsed modules and package
 // directories. It runs no subprocess, so every rule is testable from plain
 // values. modules must hold distinct roots and directories must be distinct.
-func evaluateRules(tiers []Profile, modules []module, directories []string) (Result, error) {
+// Cancellation is observed before every rule and before the result is
+// returned, so a cancelled evaluation never yields a Result.
+func evaluateRules(ctx context.Context, tiers []Profile, modules []module, directories []string) (Result, error) {
 	modules = slices.Clone(modules)
 	slices.SortFunc(modules, func(a, b module) int { return strings.Compare(a.root, b.root) })
 	if err := rejectDuplicateModulePaths(modules); err != nil {
@@ -370,6 +372,9 @@ func evaluateRules(tiers []Profile, modules []module, directories []string) (Res
 	result := Result{BundleVersion: BundleVersion}
 	for _, tier := range tiers {
 		for _, rule := range tier.Rules {
+			if err := ctx.Err(); err != nil {
+				return Result{}, fmt.Errorf("evaluating profiles: %w", err)
+			}
 			if reason, applicable := applicability(rule, modules, directories); !applicable {
 				result.NotApplicable = append(result.NotApplicable, NotApplicable{
 					Tier:   rule.Tier,
@@ -397,6 +402,9 @@ func evaluateRules(tiers []Profile, modules []module, directories []string) (Res
 				Evidence:           evidence,
 			})
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return Result{}, fmt.Errorf("evaluating profiles: %w", err)
 	}
 	return result, nil
 }

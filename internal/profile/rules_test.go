@@ -1,6 +1,7 @@
 package profile
 
 import (
+	"context"
 	"errors"
 	"os"
 	"reflect"
@@ -358,7 +359,7 @@ func TestRules(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result, err := evaluateRules(bothTiers(t), tt.modules, tt.directories)
+			result, err := evaluateRules(t.Context(), bothTiers(t), tt.modules, tt.directories)
 			if err != nil {
 				t.Fatalf("evaluateRules() error = %v", err)
 			}
@@ -441,10 +442,14 @@ func TestWellFormedMajorSuffix(t *testing.T) {
 		{"gopkg.in/yaml.v1", true},
 		{"gopkg.in/yaml.v3", true},
 		{"gopkg.in/user/pkg.v12", true},
-		// Outside the documented gopkg.in form the path is checked like any
-		// other, so only a final vN segment can violate.
+		// Without a `.vN` suffix a gopkg.in path is checked like any other.
 		{"gopkg.in/yaml", true},
-		{"gopkg.in/yaml.v03", true},
+		{"gopkg.in/yaml.v03", false},
+		{"gopkg.in/yaml.v00", false},
+		{"example.com/app/v2.0", false},
+		{"example.com/app/v2.0.1", false},
+		{"example.com/app/v.", false},
+		{"example.com/app/v2-beta", true},
 		{"gopkg.in/yaml/v2", true},
 		{"gopkg.in/yaml/v1", false},
 		{"example.com/yaml.v1", true},
@@ -537,7 +542,7 @@ func TestEvaluateRulesRejectsDuplicateModulePaths(t *testing.T) {
 		testModule("a", "example.com/dup", "1.25"),
 	}
 
-	_, err := evaluateRules(bothTiers(t), modules, nil)
+	_, err := evaluateRules(t.Context(), bothTiers(t), modules, nil)
 
 	var duplicate *DuplicateModulePathError
 	if !errors.Is(err, ErrDuplicateModulePath) || !errors.As(err, &duplicate) {
@@ -555,7 +560,7 @@ func TestEvaluateRulesOrdersAndLabelsCandidates(t *testing.T) {
 	modules := []module{testModule(".", "example.com/app", "1.25")}
 	directories := []string{"."}
 
-	result, err := evaluateRules(bothTiers(t), modules, directories)
+	result, err := evaluateRules(t.Context(), bothTiers(t), modules, directories)
 	if err != nil {
 		t.Fatalf("evaluateRules() error = %v", err)
 	}
@@ -620,7 +625,7 @@ func TestEvaluateRulesHonorsTierSelection(t *testing.T) {
 		if err != nil {
 			t.Fatalf("enabledProfiles(%q) error = %v", tier, err)
 		}
-		result, err := evaluateRules(tiers, modules, nil)
+		result, err := evaluateRules(t.Context(), tiers, modules, nil)
 		if err != nil {
 			t.Fatalf("evaluateRules(%q) error = %v", tier, err)
 		}
@@ -657,7 +662,7 @@ func TestEvaluateRulesIsDeterministic(t *testing.T) {
 	modules := []module{first, second}
 	directories := []string{"b/x/y/utils", "service", "b", ".", "a b/\n/common"}
 
-	want, err := evaluateRules(bothTiers(t), modules, directories)
+	want, err := evaluateRules(t.Context(), bothTiers(t), modules, directories)
 	if err != nil {
 		t.Fatalf("evaluateRules() error = %v", err)
 	}
@@ -669,7 +674,7 @@ func TestEvaluateRulesIsDeterministic(t *testing.T) {
 	slices.Reverse(reversedModules[1].requirements)
 	slices.Reverse(reversedModules[1].replacements)
 
-	got, err := evaluateRules(bothTiers(t), reversedModules, reversedDirectories)
+	got, err := evaluateRules(t.Context(), bothTiers(t), reversedModules, reversedDirectories)
 	if err != nil {
 		t.Fatalf("evaluateRules() error = %v", err)
 	}
@@ -681,5 +686,18 @@ func TestEvaluateRulesIsDeterministic(t *testing.T) {
 		if !slices.IsSortedFunc(candidate.Evidence, compareEvidence) {
 			t.Errorf("%s evidence is not sorted: %+v", candidate.Identity(), candidate.Evidence)
 		}
+	}
+}
+
+func TestEvaluateRulesObservesCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	result, err := evaluateRules(ctx, bothTiers(t), nil, []string{"a"})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("evaluateRules() error = %v, want context.Canceled", err)
+	}
+	if result.BundleVersion != "" || result.Candidates != nil || result.NotApplicable != nil {
+		t.Errorf("evaluateRules() = %+v, want a zero Result", result)
 	}
 }

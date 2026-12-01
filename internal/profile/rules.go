@@ -117,13 +117,15 @@ func semanticImportVersion(modules []module) []Evidence {
 	return evidence
 }
 
-// wellFormedMajorSuffix accepts a `gopkg.in/` path ending in `.vN`, where N is
-// a decimal number without a leading zero, and otherwise checks a final `vN`
-// path segment: N must be at least 2 and carry no leading zero. A path whose
-// final segment is not `vN` has no suffix to check.
+// wellFormedMajorSuffix checks a major-version suffix the way the Go command
+// recognizes one. A `gopkg.in/` path ending in `.vN` must carry a decimal N
+// without a leading zero, `.v0` included. Any other path has a suffix when its
+// final segment is `v` followed by digits and dots; that suffix must be a
+// decimal N of at least 2 without a dot or a leading zero. A path without a
+// suffix, such as one ending in `v2ray` or `version`, has nothing to check.
 func wellFormedMajorSuffix(modulePath string) bool {
-	if gopkgInMajorSuffix(modulePath) {
-		return true
+	if major, found := gopkgInMajor(modulePath); found {
+		return major == "0" || major[0] != '0'
 	}
 
 	separator := strings.LastIndexByte(modulePath, pathSeparator)
@@ -131,25 +133,25 @@ func wellFormedMajorSuffix(modulePath string) bool {
 		return true
 	}
 	major, found := strings.CutPrefix(modulePath[separator+1:], "v")
-	if !found || !isDecimal(major) {
+	if !found || major == "" || strings.Trim(major, "0123456789.") != "" {
 		return true
 	}
-	return major[0] != '0' && major != "1"
+	return isDecimal(major) && major[0] != '0' && major != "1"
 }
 
-// gopkgInMajorSuffix reports whether a path has the documented `gopkg.in`
-// form, which carries `.vN` at every major version, `.v0` and `.v1` included.
-func gopkgInMajorSuffix(modulePath string) bool {
+// gopkgInMajor returns the digits of the `.vN` suffix of a `gopkg.in/` path.
+// A `gopkg.in/` path without that suffix is checked like any other path.
+func gopkgInMajor(modulePath string) (string, bool) {
 	name, found := strings.CutPrefix(modulePath, gopkgInPrefix)
 	if !found {
-		return false
+		return "", false
 	}
 	index := strings.LastIndex(name, ".v")
 	if index <= 0 {
-		return false
+		return "", false
 	}
 	major := name[index+len(".v"):]
-	return isDecimal(major) && (major == "0" || major[0] != '0')
+	return major, isDecimal(major)
 }
 
 // isDecimal reports whether s is one or more ASCII digits.
@@ -193,16 +195,28 @@ func maxPackageDepthEvidence(modules []module, directories []string) []Evidence 
 }
 
 // nearestModuleRoot returns the longest root that is the directory itself or
-// one of its ancestors, comparing whole path segments. roots must be sorted.
+// one of its ancestors, comparing whole path segments. Each root is compared
+// once, so the work does not grow with the directory's depth.
 func nearestModuleRoot(roots []string, directory string) (string, bool) {
-	for candidate := directory; ; candidate = parentDirectory(candidate) {
-		if _, found := slices.BinarySearch(roots, candidate); found {
-			return candidate, true
+	nearest, found := "", false
+	for _, root := range roots {
+		if !containsDirectory(root, directory) {
+			continue
 		}
-		if candidate == rootDirectory {
-			return "", false
+		// The repository root contains every directory and is the shortest match.
+		if !found || nearest == rootDirectory || (root != rootDirectory && len(root) > len(nearest)) {
+			nearest, found = root, true
 		}
 	}
+	return nearest, found
+}
+
+// containsDirectory reports whether root is directory or one of its ancestors.
+func containsDirectory(root, directory string) bool {
+	if root == rootDirectory || root == directory {
+		return true
+	}
+	return len(directory) > len(root) && directory[len(root)] == pathSeparator && strings.HasPrefix(directory, root)
 }
 
 // depthBelow counts the segments between a directory and the module root that

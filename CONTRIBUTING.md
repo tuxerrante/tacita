@@ -85,9 +85,11 @@ Before requesting review:
 
 1. run `make markdown-gate` for a Markdown-only diff, or
    `make quality-gate` for every other diff;
-2. complete every section of the pull request template, including side
-   effects, test levels, the strongest opposing argument, residual risk, and
-   any human decision the reviewer must make.
+2. complete every section of the pull request template, including the
+   two-line TL;DR banner that opens the description, the table of where the
+   diff's lines are, side effects, test levels, the strongest opposing
+   argument, residual risk, and any human decision the reviewer must make. The
+   description has no title heading: the PR title is the title.
 
 Squash is the only supported merge method. The PR title becomes the durable
 change summary, so use a focused conventional-commit title. Delete the source
@@ -138,7 +140,6 @@ uses the same emoji.
 | 🔐 | Security, threats, untrusted input |
 | 🤝 | Contributing and conduct |
 | 📄 | License and legal terms |
-| 📋 | Checklist or template surface |
 | 📝 | Summary or description |
 | 🎯 | Motivation, scope, boundary |
 | 💥 | Side effects and blast radius |
@@ -151,9 +152,7 @@ uses the same emoji.
 Rules:
 
 - put exactly one emoji, at the start of a `##` heading; leave document titles
-  and deeper headings plain, except a checklist surface such as
-  [`.github/pull_request_template.md`](.github/pull_request_template.md), whose
-  title marks the surface itself;
+  and deeper headings plain;
 - reuse ✅ and ➖ for status cells in tables;
 - when a document needs a purpose the table omits, add the row in the same pull
   request instead of inventing a local symbol;

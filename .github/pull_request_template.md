@@ -1,4 +1,6 @@
-# 📋 Pull request
+> [!TIP]
+> **TL;DR** — <!-- what changes, one sentence -->
+> <!-- the consequence or what it replaces, one sentence -->
 
 <!--
 These are the minimum checks for every pull request, human or agent authored.
@@ -6,11 +8,35 @@ This template is a checklist surface only. The owning documents decide the
 rules: CONTRIBUTING.md for workflow, AGENTS.md for agent operating
 constraints, and docs/architecture.md for implementation, security, and
 testing contracts.
+
+Keep the banner to two lines. Add a second `> [!IMPORTANT]` banner only when
+the reader must act before reviewing, such as a merge order.
 -->
 
 ## 📝 Summary
 
-<!-- What changes, and why is this the smallest coherent PR? -->
+<!--
+Start with the why: the problem this PR solves and what it costs, before any
+file or mechanism. Then what changes, and why this is the smallest coherent PR.
+-->
+
+<!--
+Show where the diff's lines are, so a reviewer knows what to read closely.
+Count with `git diff --numstat origin/main...HEAD`. Kinds: Code, Tests,
+Generated, Config/CI, Docs. Leave out empty rows, and delete the table when
+one kind is the whole diff. Diff coverage is the share of added statement
+lines in non-test files that the tests run; delete the row when it was not
+measured.
+-->
+
+| Kind | Files | Lines |
+| --- | ---: | ---: |
+| Code | | $\color{#1a7f37}{+0}$ $\color{#d1242f}{-0}$ |
+| Tests | | $\color{#1a7f37}{+0}$ $\color{#d1242f}{-0}$ |
+| Docs | | $\color{#1a7f37}{+0}$ $\color{#d1242f}{-0}$ |
+| Diff coverage | | |
+
+---
 
 ## 🎯 Motivation boundary
 

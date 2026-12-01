@@ -48,6 +48,18 @@ selector key, product-label gate, or existing report field, and recorded
 calibration reports encode to the same bytes. It was made before Tacita
 produced any profile output for the Proficiency study repository.
 
+On 2026-12-01 the `max-package-depth` rule of the
+[`spf13-idiomatic` profile](profiles.md#spf13-idiomatic) was amended. It
+allowed one segment below the nearest module root; it now allows two and does
+not count a first segment named `internal`, `cmd`, or `pkg`. The change follows
+informal runs on three repositories outside the corpus, where the standard
+`internal/<package>/<subpackage>` layout alone violated the rule. Those runs
+are not evidence, and this is a change to a profile rule made after seeing
+output, which is a reported limitation of the profile lane. It changes no
+corpus ID, configuration grid, numeric threshold of a gate, selector key, or
+report field, and it was made before Tacita produced any profile output for the
+Proficiency study repository.
+
 ## Hypotheses
 
 ### Repository-inferred candidates

@@ -40,6 +40,35 @@ The command is parse-only and must not run module loading, download
 dependencies, or modify repository files. Missing Go 1.27.0, malformed `go.mod`,
 unexpected JSON, or a helper failure is explicit and non-passing.
 
+Each helper invocation is bounded on its own:
+
+| Helper resource | Bound | Exhaustion behavior |
+| --- | ---: | --- |
+| Captured stdout | 16 MiB | stop the helper and fail |
+| Captured stderr | 1 MiB | stop the helper and fail |
+| Elapsed time | 10 seconds | stop the helper and fail |
+
+The stdout bound is sixteen times the `go.mod` blob bound. A caller deadline
+that expires first is a cancellation, not a helper bound.
+
+The helper is located and version-checked once per evaluation, and only when
+the commit holds a `go.mod`: `go env GOVERSION` must print exactly `go1.27.0`.
+The version query runs under the same bounds with 4 KiB of stdout.
+
+The helper inherits no environment. Besides the four settings above it
+receives `GOENV=off`, an empty `GOFLAGS`, and `HOME`, `XDG_CONFIG_HOME`,
+`GOCACHE`, and `GOPATH` inside the private temporary directory. That directory
+holds a Go telemetry mode file set to `off`, so the Go command records no
+counters and starts no uploader, and it is the helper's working directory.
+
+A helper that exits with status 1 rejected the blob, which is a malformed
+`go.mod`, as is a parsed file that declares no module path. A helper that
+cannot start, is killed, reaches a bound, or exits with any other status is a
+helper failure. Standard error is retained for diagnostics and never decides
+the outcome. The JSON must be one object holding only the fields `go help mod
+edit` documents for Go 1.27.0; the rules read `Module.Path`, `Go`,
+`Require[].Path`, `Require[].Version`, and both sides of `Replace[]`.
+
 Module roots are the repository-relative parent directories of `go.mod`; the
 root module uses `.`. Roots and module paths are byte-sorted. Duplicate module
 paths are invalid profile input.
@@ -84,7 +113,7 @@ contents for these rules.
 
 | Rule ID | Applicability | Proposed expectation | Evidence |
 | --- | --- | --- | --- |
-| `max-package-depth` | At least one Go package directory | Package directories are at most one segment below their nearest module root | Sorted violating package directories and depths |
+| `max-package-depth` | At least one Go package directory | Package directories are at most two segments below their nearest module root, not counting a first segment named `internal`, `cmd`, or `pkg` | Sorted violating package directories and counted depths |
 | `domain-over-layers` | At least one Go package directory | No package directory basename is `service`, `repository`, `controller`, or `domain` | Sorted matching directories |
 | `no-generic-packages` | At least one Go package directory | No package directory basename is `utils`, `helpers`, or `common` | Sorted matching directories |
 | `no-heavy-test-frameworks` | At least one valid `go.mod` | Module requirements exclude Ginkgo and mock-generation frameworks | Module roots and matching requirements |
@@ -99,6 +128,12 @@ go.uber.org/mock
 
 Matching is exact or prefix followed by `/`; plain string-prefix matches do not
 count.
+
+The depth of a package directory is the number of path segments between it and
+its nearest module root. A segment named `internal`, `cmd`, or `pkg` is not
+counted when it is the first segment below that root, so `internal/store/sql`
+has depth 2 and `store/internal/sql` has depth 3. A directory deeper than 2 is
+recorded with its counted depth.
 
 The depth, directory-name, and module-prefix parameters are Tacita-authored
 operationalizations of the pinned source's broader guidance. They are not

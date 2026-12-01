@@ -93,7 +93,14 @@ internal/gitlog Git execution, parsing, normalization, diagnostics
 internal/mining pure aggregation and descriptive metrics
 internal/backtest temporal splits, baselines, experiment gates
 internal/report versioned model and deterministic JSON/text rendering
+internal/profile profile tier evaluation and the Go metadata helper
 ```
+
+`internal/profile` imports no other Tacita package. Its caller supplies the
+resolved commit's `go.mod` blobs and `.go` paths as plain values, so the
+package runs no Git command and renders no report; its only subprocess is the
+Go metadata helper that [`profiles.md`](profiles.md#go-metadata-parser)
+freezes.
 
 Keep packages one level deep. `internal` is a compiler-enforced boundary, not a
 junk drawer. Do not add `pkg`, `utils`, `helpers`, generic repository layers, or

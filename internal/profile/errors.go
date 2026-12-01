@@ -215,8 +215,12 @@ func (e *HelperError) Stderr() []byte {
 type HelperBound string
 
 const (
-	// HelperBoundStdout is the captured stdout bound, in bytes.
+	// HelperBoundStdout is the captured stdout bound of a go.mod parse, in
+	// bytes.
 	HelperBoundStdout HelperBound = "stdout_bytes"
+	// HelperBoundVersionStdout is the captured stdout bound of the version
+	// query, in bytes. It is not one of the frozen helper budgets.
+	HelperBoundVersionStdout HelperBound = "version_stdout_bytes"
 	// HelperBoundStderr is the captured stderr bound, in bytes.
 	HelperBoundStderr HelperBound = "stderr_bytes"
 	// HelperBoundElapsed is the elapsed-time bound, in milliseconds.

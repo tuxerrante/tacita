@@ -62,8 +62,6 @@ type Input struct {
 // fields, documented on the rule's evaluation; the others stay zero. Strings
 // are raw repository or go.mod values and may hold any bytes.
 type Evidence struct {
-	// Directory is a Go package directory, `.` for the repository root.
-	Directory string
 	// ModuleRoot is a module root, `.` for the repository root.
 	ModuleRoot string
 	// ModulePath is the declared module path.
@@ -71,12 +69,14 @@ type Evidence struct {
 	// GoDirective is the parsed `go` directive, empty when the module has
 	// none.
 	GoDirective string
+	// Directory is a Go package directory, `.` for the repository root.
+	Directory string
+	// Depth is the number of path segments between Directory and ModuleRoot.
+	Depth int
 	// Replacement is one parsed `replace` directive.
 	Replacement ModuleReplacement
 	// Requirement is one parsed `require` directive.
 	Requirement ModuleRequirement
-	// Depth is the number of path segments between Directory and ModuleRoot.
-	Depth int
 	// Violation reports that this fact contradicts the proposed expectation.
 	Violation bool
 }
@@ -97,7 +97,8 @@ type Candidate struct {
 	Expectation string
 	// Complies reports whether the commit's evidence meets the expectation.
 	Complies bool
-	// Evidence is sorted by its fields' bytes in declaration order.
+	// Evidence is sorted by its fields' bytes in declaration order, which is
+	// the order the report's evidence facts use, and holds each fact once.
 	Evidence []Evidence
 }
 
@@ -389,6 +390,8 @@ func evaluateRules(ctx context.Context, tiers []Profile, modules []module, direc
 				return Result{}, err
 			}
 			slices.SortFunc(evidence, compareEvidence)
+			// A go.mod may repeat a directive verbatim; a fact is recorded once.
+			evidence = slices.Compact(evidence)
 			result.Candidates = append(result.Candidates, Candidate{
 				Origin:             Origin,
 				Tier:               rule.Tier,
@@ -445,17 +448,17 @@ func compareEvidence(a, b Evidence) int {
 		return 0
 	}
 	return cmp.Or(
-		strings.Compare(a.Directory, b.Directory),
 		strings.Compare(a.ModuleRoot, b.ModuleRoot),
 		strings.Compare(a.ModulePath, b.ModulePath),
 		strings.Compare(a.GoDirective, b.GoDirective),
+		strings.Compare(a.Directory, b.Directory),
+		cmp.Compare(a.Depth, b.Depth),
 		strings.Compare(a.Replacement.Old.Path, b.Replacement.Old.Path),
 		strings.Compare(a.Replacement.Old.Version, b.Replacement.Old.Version),
 		strings.Compare(a.Replacement.New.Path, b.Replacement.New.Path),
 		strings.Compare(a.Replacement.New.Version, b.Replacement.New.Version),
 		strings.Compare(a.Requirement.Path, b.Requirement.Path),
 		strings.Compare(a.Requirement.Version, b.Requirement.Version),
-		cmp.Compare(a.Depth, b.Depth),
 		cmp.Compare(violation(a), violation(b)),
 	)
 }

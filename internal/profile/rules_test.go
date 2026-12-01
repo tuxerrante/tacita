@@ -689,6 +689,26 @@ func TestEvaluateRulesIsDeterministic(t *testing.T) {
 	}
 }
 
+func TestEvaluateRulesRecordsARepeatedFactOnce(t *testing.T) {
+	repeated := testModule(".", "example.com/a", "1.25")
+	repeated.requirements = []ModuleRequirement{
+		{Path: "github.com/onsi/ginkgo/v2", Version: "v2.1.0"},
+		{Path: "github.com/onsi/ginkgo/v2", Version: "v2.1.0"},
+	}
+
+	result, err := evaluateRules(t.Context(), bothTiers(t), []module{repeated}, nil)
+	if err != nil {
+		t.Fatalf("evaluateRules() error = %v", err)
+	}
+	candidate, found := findCandidate(result, "spf13-idiomatic/no-heavy-test-frameworks")
+	if !found {
+		t.Fatal("no-heavy-test-frameworks emitted no candidate")
+	}
+	if len(candidate.Evidence) != 1 || candidate.Complies {
+		t.Errorf("candidate = %+v, want one violating fact", candidate)
+	}
+}
+
 func TestEvaluateRulesObservesCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()

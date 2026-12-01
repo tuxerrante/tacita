@@ -499,6 +499,20 @@ func TestHelperStopsAtItsBounds(t *testing.T) {
 		requireEmptyDirectory(t, tempRoot)
 	})
 
+	t.Run("version query stdout", func(t *testing.T) {
+		opened, tempRoot := standInHelper(t, flood)
+
+		err := opened.requireVersion(t.Context(), HelperVersion)
+		var limit *HelperLimitError
+		if !errors.Is(err, ErrHelperLimit) || !errors.As(err, &limit) {
+			t.Fatalf("requireVersion() error = %v, want a HelperLimitError", err)
+		}
+		if limit.Bound != HelperBoundVersionStdout || limit.Limit != maxHelperVersionOutput {
+			t.Errorf("limit = %+v, want the version query stdout bound", limit)
+		}
+		requireEmptyDirectory(t, tempRoot)
+	})
+
 	t.Run("stdout exactly at the bound", func(t *testing.T) {
 		const document = `{"Module":{"Path":"m"}}`
 		opened, _ := standInHelper(t, `printf '%s' '`+document+`'`)

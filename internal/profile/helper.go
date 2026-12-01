@@ -87,6 +87,12 @@ func (h *helper) requireVersion(ctx context.Context, required string) error {
 	return h.inPrivateDirectory(operation, func(directory string) error {
 		stdout, _, err := h.run(ctx, operation, directory, min(h.stdoutLimit, maxHelperVersionOutput), "env", "GOVERSION")
 		if err != nil {
+			// The version query has its own stdout bound, so an overflow here
+			// is never mistaken for the frozen parse budget.
+			var limit *HelperLimitError
+			if errors.As(err, &limit) && limit.Bound == HelperBoundStdout {
+				limit.Bound = HelperBoundVersionStdout
+			}
 			return err
 		}
 

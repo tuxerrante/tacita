@@ -925,6 +925,12 @@ recorded metrics. It also requires the repository record to describe the
 supplied chain, so metrics from one history cannot be labelled with another's
 commits. The grid encoder takes no argument and encodes only the frozen grid.
 
+`RenderText` writes the [text rendering](report-v1.md#text-rendering) of a
+decoded report and `RenderProfileText` the same lines for one profile record.
+Neither validates nor recomputes: both escape every string of the model, so
+terminal safety does not depend on the model being valid. `FuzzRenderText`
+asserts that property for arbitrary strings in every field.
+
 `Select` applies `development-selector-v1` to decoded reports, so the lock is
 chosen from exactly the evidence it records. Every report must be the frozen
 commit of its corpus role, come from one Tacita binary and the frozen Git

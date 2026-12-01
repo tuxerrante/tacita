@@ -63,6 +63,18 @@ func profileGate(applicable int) Gate {
 	return gate
 }
 
+func TestApplicableProfilesGateMatchesTheFrozenRequirement(t *testing.T) {
+	for applicable := range 5 {
+		records := make([]Profile, 5)
+		for index := range applicable {
+			records[index].Applicable = true
+		}
+		if got, want := ApplicableProfilesGate(records), profileGate(applicable); !reflect.DeepEqual(got, want) {
+			t.Errorf("ApplicableProfilesGate(%d applicable) = %+v, want %+v", applicable, got, want)
+		}
+	}
+}
+
 // profileBudgetRecords is the profile budget table with a zero observation
 // where one is recorded.
 func profileBudgetRecords() []Budget {

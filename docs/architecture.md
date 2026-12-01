@@ -905,7 +905,7 @@ summary and the evidence index.
 The frozen machine contract is [`report-v1.md`](report-v1.md). JSON is
 authoritative; text renders from the same decoded typed model.
 
-`internal/report` implements the calibration subset. `Encode` validates every
+`internal/report` implements calibration and profile reports. `Encode` validates every
 enumeration, ordering, identity, and count invariant before rendering, then
 enforces the report row and byte budgets with their frozen failure codes.
 `Decode` rejects input over the report byte budget before parsing it, rejects

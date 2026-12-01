@@ -406,6 +406,31 @@ func validateProfileBudgetFailure(failure Failure) error {
 	return nil
 }
 
+// ApplicableProfilesGate returns the profile-wide gate of a complete profile
+// report holding records: its metric is the number of applicable records, and
+// it passes at the frozen minimum.
+func ApplicableProfilesGate(records []Profile) Gate {
+	applicable := 0
+	for _, record := range records {
+		if record.Applicable {
+			applicable++
+		}
+	}
+
+	metric := Decimal(applicable)
+	gate := Gate{
+		ID:        gateApplicableProfiles,
+		Outcome:   outcomeFail,
+		Metric:    Metric{Value: &metric},
+		Operator:  gateRequirements[gateApplicableProfiles].operator,
+		Threshold: Decimal(minimumApplicableProfiles),
+	}
+	if applicable >= minimumApplicableProfiles {
+		gate.Outcome = outcomePass
+	}
+	return gate
+}
+
 // ApplicableProfiles returns the report's applicable profile records in
 // review presentation order: ascending product-review hash.
 func ApplicableProfiles(report Report) []Profile {

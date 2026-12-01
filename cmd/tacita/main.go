@@ -15,8 +15,9 @@ import (
 )
 
 const (
-	rootUsage      = "usage: tacita <command> [flags]\n\ncommands:\n  calibrate\n  select"
+	rootUsage      = "usage: tacita <command> [flags]\n\ncommands:\n  calibrate\n  profile\n  select"
 	calibrateUsage = "usage: tacita calibrate --revision <revision> <repository>"
+	profileUsage   = "usage: tacita profile --revision <revision> --tier <tier> [--tier <tier>] [--format json|text] <repository>"
 	selectUsage    = "usage: tacita select [--operational-failure <repository>]... " +
 		"<golang/tools report> <golang/tools repeat> <kubernetes report> <kubernetes repeat> " +
 		"<go-starter report> <go-starter repeat> <proficiency report> <proficiency repeat>"
@@ -89,6 +90,8 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 	switch args[0] {
 	case "calibrate":
 		return runCalibrate(ctx, args[1:], stdout)
+	case "profile":
+		return runProfile(ctx, args[1:], stdout)
 	case "select":
 		return runSelect(ctx, args[1:], stdout)
 	default:

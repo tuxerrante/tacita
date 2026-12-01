@@ -23,9 +23,11 @@ configurations. See [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) for the
 exact status. Milestone 3 temporal calibration is implemented: the binary
 calibrates the frozen development and control repositories and runs the
 development selector, which writes either a configuration lock or a
-lane-failure summary, and it refuses every other commit. On the frozen corpus
-no configuration is selectable, so there is no lock and the configuration
-holdout was not run. It does not enforce policy. There are no releases yet.
+lane-failure summary, and calibration refuses every other commit. On the
+frozen corpus no configuration is selectable, so there is no lock and the
+configuration holdout was not run. The binary also evaluates the opt-in profile
+tiers at one commit of any supported repository and writes a profile report. It
+does not enforce policy. There are no releases yet.
 
 ## 🧭 Start here
 
@@ -85,6 +87,14 @@ Or run the whole calibration in the frozen reference environment, where
 ```bash
 make reference-image
 make reference-run CORPUS=/path/to/corpus OUT=/path/to/out
+```
+
+Evaluate the opt-in profile tiers at one commit of a repository, as canonical
+JSON or as text:
+
+```bash
+tacita profile --revision <revision> --tier go-core --tier spf13-idiomatic \
+  --format text <repository>
 ```
 
 ## 🤝 Contributing

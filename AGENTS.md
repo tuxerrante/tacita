@@ -6,9 +6,10 @@ Tacita is an experimental Go 1.27 CLI for turning repository-local conventions
 into explicit, human-ratified contracts. The checked-in executable calibrates
 the frozen development and control repositories and runs the development
 selector, which writes either a configuration lock or a lane-failure summary;
-on the frozen corpus it writes the summary and no lock. It refuses every other
-commit, including the configuration holdout, and it does not evaluate profiles,
-ratify rules, or enforce policy.
+on the frozen corpus it writes the summary and no lock. Calibration refuses
+every other commit, including the configuration holdout. The executable also
+evaluates the opt-in profile tiers at one commit of any supported repository
+and writes a profile report. It does not ratify rules or enforce policy.
 
 Milestone 0 is complete, amended, and re-frozen. Milestone 3 recorded a
 development no-go: the inferred lane fails and the configuration holdout was

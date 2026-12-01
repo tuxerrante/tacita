@@ -130,6 +130,9 @@ func normalize(report *Report) {
 	for index := range report.Metrics {
 		report.Metrics[index].RankCorrelationDiagnostics = nonNil(report.Metrics[index].RankCorrelationDiagnostics)
 	}
+	for index := range report.Profiles {
+		report.Profiles[index].Evidence = nonNil(report.Profiles[index].Evidence)
+	}
 	for index := range report.PreregisteredChecks {
 		report.PreregisteredChecks[index].ExcludedBy = nonNil(report.PreregisteredChecks[index].ExcludedBy)
 	}
@@ -156,6 +159,7 @@ func validate(report Report) error {
 		validateMetricRecords,
 		validateGates,
 		validateLimitations,
+		validateProfiles,
 		validateShape,
 	}
 	for _, check := range checks {
@@ -194,8 +198,6 @@ func validateHeader(report Report) error {
 		return invalid("first_parent_events is not the root plus single-parent and merge-result events")
 	case report.Repository.ReachableCommits < report.Repository.FirstParentEvents:
 		return invalid("reachable_commits below first_parent_events")
-	case len(report.Profiles) > 0:
-		return invalid("profile records are not implemented in report v1 yet")
 	}
 	if failure := report.Failure; failure != nil {
 		if !oneOf(failureCodes, failure.Code) || failure.Operation == "" {
@@ -203,6 +205,9 @@ func validateHeader(report Report) error {
 		}
 		if failure.DiagnosticDigest != nil && !isDigest(*failure.DiagnosticDigest) {
 			return invalid("failure diagnostic_digest %q", *failure.DiagnosticDigest)
+		}
+		if err := validateProfileBudgetFailure(*failure); err != nil {
+			return err
 		}
 	}
 
@@ -349,11 +354,11 @@ func validateConfigurations(report Report) error {
 // from its observation, so a record cannot pass a limit it exceeds.
 func validateBudgets(report Report) error {
 	for index, budget := range report.Budgets {
-		spec := slices.IndexFunc(budgetSpecs, func(spec BudgetSpec) bool { return spec.ID == budget.ID })
-		if spec < 0 || budgetSpecs[spec].Unit != budget.Unit || budgetSpecs[spec].Limit != budget.Limit {
+		spec, ok := budgetSpec(budget.ID)
+		if !ok || spec.Unit != budget.Unit || spec.Limit != budget.Limit {
 			return invalid("budget %q unit %q limit %d", budget.ID, budget.Unit, budget.Limit)
 		}
-		if budgetSpecs[spec].Unobserved != (budget.Observed == nil) || (budget.Observed == nil) != (budget.Outcome == nil) {
+		if spec.Unobserved != (budget.Observed == nil) || (budget.Observed == nil) != (budget.Outcome == nil) {
 			return invalid("budget %q observation presence", budget.ID)
 		}
 		if budget.Observed != nil {
@@ -442,7 +447,7 @@ func validateExclusions(report Report) error {
 func validateCandidates(report Report) error {
 	configurations := configurationIDs(report)
 	for index, candidate := range report.Candidates {
-		if !oneOf(origins, candidate.Origin) {
+		if candidate.Origin != inferredOrigin {
 			return invalid("candidate origin %q", candidate.Origin)
 		}
 		if !configurations[candidate.ConfigurationID] {
@@ -620,7 +625,7 @@ func validateGates(report Report) error {
 			return invalid("gate %q outcome %q is not the frozen requirement %s %v",
 				gate.ID, gate.Outcome, requirement.operator, requirement.threshold)
 		}
-		if (gate.ID == gateNoHistory) != (gate.ConfigurationID == nil) ||
+		if repositoryGate(gate.ID) != (gate.ConfigurationID == nil) ||
 			(gate.ConfigurationID != nil && !configurations[*gate.ConfigurationID]) {
 			return invalid("gate %q configuration does not match the report", gate.ID)
 		}
@@ -643,6 +648,12 @@ func validateGates(report Report) error {
 	}
 
 	return nil
+}
+
+// repositoryGate reports whether a gate is decided for the repository rather
+// than for one configuration, so its configuration ID is null.
+func repositoryGate(id string) bool {
+	return id == gateNoHistory || id == gateApplicableProfiles
 }
 
 // validateGateOutcome requires an outcome its metric supports: a passing or

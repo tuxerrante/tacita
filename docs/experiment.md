@@ -26,6 +26,28 @@ configuration grid, numeric threshold, selector key, or product-label
 gate. It is safe because no calibration or holdout output has been
 produced yet; Milestone 1 is still in progress.
 
+On 2026-11-30 the [`report-v1` contract](report-v1.md) was amended to define
+the protocol elements the frozen contract reserved for the profile lane and
+left open:
+
+- the profile record of `tacita.report/v1`, its evidence facts, and the shape
+  of a `profile` report;
+- the profile candidate ID vector and the `profile_report` and
+  `profile_review_result` evidence artifact kinds;
+- budget records for the frozen profile input budgets and helper bounds, with
+  one `budget_profile_*` failure code each;
+- the profile-wide gate `applicable_profile_candidates`, whose threshold of 3
+  is the count [`profiles.md`](profiles.md) already requires;
+- the `tacita.profile-review-result/v1` artifact, its outcome reasons
+  `adoption_time_limit`, `too_few_accepted`, `too_few_applicable_candidates`,
+  and `external_interruption`, and the profile-lane outcomes the evidence index
+  records from it.
+
+This amendment changes no corpus ID, configuration grid, numeric threshold,
+selector key, product-label gate, or existing report field, and recorded
+calibration reports encode to the same bytes. It was made before Tacita
+produced any profile output for the Proficiency study repository.
+
 ## Hypotheses
 
 ### Repository-inferred candidates

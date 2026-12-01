@@ -16,17 +16,27 @@ type RunRecord struct {
 	Operation  Operation
 }
 
+// ProfileStudy is the recorded profile adoption study: the canonical profile
+// report and, when that report is complete, the canonical review result.
+type ProfileStudy struct {
+	Report []byte
+	Review []byte
+}
+
 // EvidenceInput is a recorded calibration: every run, the selection when all
-// reports existed, and the encoded lock when one was written.
+// reports existed, the encoded lock when one was written, and the profile
+// adoption study when it ran.
 type EvidenceInput struct {
 	Runs      []RunRecord
 	Selection *Selection
 	Lock      []byte
+	Profile   *ProfileStudy
 }
 
 // BuildEvidence assembles the evidence index of a recorded calibration. The
 // inferred lane fails without a lock, as the frozen protocol requires, and is
-// inconclusive with one until the holdout runs; the profile lane has not run.
+// inconclusive with one until the holdout runs; the profile lane has not run
+// without a profile study and otherwise takes the study's outcome.
 func BuildEvidence(input EvidenceInput) (EvidenceIndex, error) {
 	fields := EvidenceFields{
 		Schema:             EvidenceSchema,
@@ -71,15 +81,96 @@ func BuildEvidence(input EvidenceInput) (EvidenceIndex, error) {
 		}
 		fields.AnalyticalGates = append(fields.AnalyticalGates, gate)
 	}
+	profile, artifacts, err := profileLane(input.Profile)
+	if err != nil {
+		return EvidenceIndex{}, err
+	}
+	fields.Artifacts = append(fields.Artifacts, artifacts...)
 	slices.SortFunc(fields.Artifacts, compareArtifacts)
 
-	fields.Lanes = []LaneOutcome{inferredLane(input), {Lane: LaneProfile, Outcome: outcomeInconclusive, Reason: text(ReasonLaneNotRun)}}
-	fields.ExperimentOutcome = outcomeFail
-	if fields.Lanes[0].Outcome != outcomeFail {
-		fields.ExperimentOutcome = outcomeInconclusive
-	}
+	fields.Lanes = []LaneOutcome{inferredLane(input), profile}
+	fields.ExperimentOutcome = conjunction(fields.Lanes)
 
 	return NewEvidenceIndex(fields)
+}
+
+// conjunction is the frozen conjunctive outcome: fail if any lane fails,
+// otherwise inconclusive if any is inconclusive, otherwise pass.
+func conjunction(lanes []LaneOutcome) string {
+	outcome := outcomePass
+	for _, lane := range lanes {
+		switch lane.Outcome {
+		case outcomeFail:
+			return outcomeFail
+		case outcomeInconclusive:
+			outcome = outcomeInconclusive
+		}
+	}
+
+	return outcome
+}
+
+// profileLane decides the profile lane from the recorded study and lists its
+// artifacts. Without a study the lane has not run. A report that is not
+// complete fails the lane and has no review result; a complete report needs
+// the review result of exactly its applicable candidates, whose outcome the
+// lane takes: an interrupted review leaves it inconclusive.
+func profileLane(study *ProfileStudy) (LaneOutcome, []Artifact, error) {
+	lane := LaneOutcome{Lane: LaneProfile, Outcome: outcomeInconclusive, Reason: text(ReasonLaneNotRun)}
+	if study == nil {
+		return lane, nil, nil
+	}
+
+	report, err := Decode(study.Report)
+	if err != nil {
+		return lane, nil, fmt.Errorf("decoding the profile study report: %w", err)
+	}
+	commit, run := proficiency.Commit, profileStudyRun
+	if report.Kind != kindProfile || report.Repository.ResolvedCommit != commit {
+		return lane, nil, invalid("profile study report is not a profile report of the frozen %s commit", proficiency.Name)
+	}
+	artifacts := []Artifact{{
+		Kind: ArtifactProfileReport, RepositoryObjectID: &commit, Run: &run, Digest: Digest(study.Report),
+	}}
+	if report.Status != statusComplete {
+		if study.Review != nil {
+			return lane, nil, invalid("profile study holds a review result for a report that is not complete")
+		}
+		lane.Outcome, lane.Reason = outcomeFail, text(LaneReportNotComplete)
+		return lane, artifacts, nil
+	}
+
+	if len(report.Profiles) != catalogRules() {
+		return lane, nil, invalid("profile study report does not enable both tiers")
+	}
+	if study.Review == nil {
+		return lane, nil, invalid("profile study holds a complete report without its review result")
+	}
+	review, err := DecodeProfileReview(study.Review)
+	if err != nil {
+		return lane, nil, fmt.Errorf("decoding the profile study review result: %w", err)
+	}
+	presented := ProfileReviewCandidates(report)
+	if review.ReportDigest != Digest(study.Report) || review.RepositoryObjectID != commit ||
+		!slices.EqualFunc(review.Candidates, presented, func(decided, shown ProfileReviewCandidate) bool {
+			return decided.ID == shown.ID
+		}) {
+		return lane, nil, invalid("profile study review result does not review its report's applicable candidates")
+	}
+	artifacts = append(artifacts, Artifact{
+		Kind: ArtifactProfileReviewResult, RepositoryObjectID: &commit, Run: &run, Digest: Digest(study.Review),
+	})
+
+	switch review.Outcome {
+	case outcomePass:
+		lane.Outcome, lane.Reason = outcomePass, nil
+	case outcomeFail:
+		lane.Outcome, lane.Reason = outcomeFail, review.Reason
+	default:
+		lane.Reason = review.Reason
+	}
+
+	return lane, artifacts, nil
 }
 
 // analyticalGate summarizes one report: how many configurations pass every

@@ -94,7 +94,7 @@ not a frozen budget, so overflowing it is a `profile_helper_failure`. A tree pat
 an empty or relative segment, has no frozen code; its error names the rejected
 field and the reason, never the path.
 
-Every complete profile report carries `linux_amd64_only`,
+Every profile report, complete or failed, carries `linux_amd64_only`,
 `profile_policy_opinion`, and `sha1_only`. The history limitations of the
 inferred lane are absent, because the command reads one commit's tree. The
 disclosures [`experiment.md`](experiment.md#freeze-record) requires of the

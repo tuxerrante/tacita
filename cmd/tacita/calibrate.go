@@ -96,19 +96,27 @@ func failedReport(err error, tool report.Tool, record report.Repository) ([]byte
 		return nil, err
 	}
 
-	return encodeFailed("calibration", failure, tool, record)
+	return encodeFailed("calibration", failure, tool, record, nil)
 }
 
 // encodeFailed encodes the failed report of one kind: the header records and
-// the failure, with every other section empty.
-func encodeFailed(kind string, failure report.Failure, tool report.Tool, record report.Repository) ([]byte, error) {
+// the failure, with the limitations the kind discloses on a failed run and
+// every other section empty.
+func encodeFailed(
+	kind string,
+	failure report.Failure,
+	tool report.Tool,
+	record report.Repository,
+	limitations []string,
+) ([]byte, error) {
 	return report.Encode(report.Report{
-		Schema:     report.ReportSchema,
-		Kind:       kind,
-		Status:     "failed",
-		Tool:       tool,
-		Repository: record,
-		Failure:    &failure,
+		Schema:      report.ReportSchema,
+		Kind:        kind,
+		Status:      "failed",
+		Tool:        tool,
+		Repository:  record,
+		Limitations: limitations,
+		Failure:     &failure,
 	})
 }
 

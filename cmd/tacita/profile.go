@@ -173,27 +173,30 @@ func profileReport(ctx context.Context, request profileRequest) ([]byte, error) 
 		return nil, err
 	}
 
-	built, err := buildProfile(ctx, repository, commit, request, tool, record)
+	limitations := profileLimitations(request.study(commit))
+	built, err := buildProfile(ctx, repository, commit, request, tool, record, limitations)
 	if err != nil {
-		return failedProfileReport(err, tool, record)
+		return failedProfileReport(err, tool, record, limitations)
 	}
 	encoded, err := report.Encode(built)
 	if err != nil {
-		return failedProfileReport(err, tool, record)
+		return failedProfileReport(err, tool, record, limitations)
 	}
 
 	return encoded, nil
 }
 
 // failedProfileReport encodes the failed report of a run whose chain is known,
-// or returns err when the frozen vocabulary does not name the failure.
-func failedProfileReport(err error, tool report.Tool, record report.Repository) ([]byte, error) {
+// or returns err when the frozen vocabulary does not name the failure. A
+// failed report discloses the limitations a complete one would, so a failed
+// run at the adoption study's commit is still recorded as that study's report.
+func failedProfileReport(err error, tool report.Tool, record report.Repository, limitations []string) ([]byte, error) {
 	failure, ok := profileFailureFor(err)
 	if !ok {
 		return nil, err
 	}
 
-	return encodeFailed(kindProfile, failure, tool, record)
+	return encodeFailed(kindProfile, failure, tool, record, limitations)
 }
 
 // buildProfile reads the commit's profile input, evaluates the enabled tiers,
@@ -205,6 +208,7 @@ func buildProfile(
 	request profileRequest,
 	tool report.Tool,
 	record report.Repository,
+	limitations []string,
 ) (report.Report, error) {
 	input, err := readProfileInput(ctx, repository, commit, request.limits)
 	if err != nil {
@@ -242,7 +246,7 @@ func buildProfile(
 		Repository:  record,
 		Profiles:    records,
 		Gates:       []report.Gate{report.ApplicableProfilesGate(records)},
-		Limitations: profileLimitations(request.study(commit)),
+		Limitations: limitations,
 	}
 	rows := report.CountRows(built)
 	if err := checkRows(rows); err != nil {

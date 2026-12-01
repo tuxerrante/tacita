@@ -155,7 +155,8 @@ func completeProfile(t *testing.T, request profileRequest) report.Report {
 }
 
 // failedProfile runs one request and decodes its failed report, which must
-// carry code and hold no profile record, gate, or budget.
+// carry code and the limitations of a run outside the study, and hold no
+// profile record, gate, or budget.
 func failedProfile(t *testing.T, request profileRequest, code string) report.Failure {
 	t.Helper()
 
@@ -173,9 +174,12 @@ func failedProfile(t *testing.T, request profileRequest, code string) report.Fai
 	if decoded.Failure.Code != code || decoded.Failure.Operation != "profile" {
 		t.Errorf("failure = %+v, want code %s", decoded.Failure, code)
 	}
-	if len(decoded.Profiles)+len(decoded.Gates)+len(decoded.Budgets)+len(decoded.Limitations) != 0 {
-		t.Errorf("failed report holds %d profiles, %d gates, %d budgets, %d limitations",
-			len(decoded.Profiles), len(decoded.Gates), len(decoded.Budgets), len(decoded.Limitations))
+	if len(decoded.Profiles)+len(decoded.Gates)+len(decoded.Budgets) != 0 {
+		t.Errorf("failed report holds %d profiles, %d gates, %d budgets",
+			len(decoded.Profiles), len(decoded.Gates), len(decoded.Budgets))
+	}
+	if want := profileLimitations(false); !slices.Equal(decoded.Limitations, want) {
+		t.Errorf("failed report limitations = %v, want %v", decoded.Limitations, want)
 	}
 	if decoded.Tool.GoHelperVersion != nil {
 		t.Errorf("failed report names helper %q", *decoded.Tool.GoHelperVersion)
@@ -736,6 +740,23 @@ func TestProfileDisclosesTheStudyOnlyAtItsCommit(t *testing.T) {
 		t.Errorf("study limitations = %v, want %v", decoded.Limitations, want)
 	}
 
+	// A failed run at the study's commit discloses the same limitations, so
+	// the evidence index records it as the study's report.
+	request.limits.goPaths = 0
+	encoded, err := profileReport(t.Context(), request)
+	if err != nil {
+		t.Fatalf("profileReport(over budget) error = %v, want a failed report", err)
+	}
+	failed, err := report.Decode(encoded)
+	if err != nil {
+		t.Fatalf("Decode() error = %v", err)
+	}
+	if failed.Status != "failed" || failed.Failure == nil || failed.Failure.Code != "budget_profile_go_paths" ||
+		!slices.Equal(failed.Limitations, want) {
+		t.Errorf("failed study report = %s, failure %+v, limitations %v; want the study limitations",
+			failed.Status, failed.Failure, failed.Limitations)
+	}
+
 	if !isAdoptionStudyCommit(report.Proficiency().Commit) {
 		t.Error("isAdoptionStudyCommit() does not recognize the frozen study commit")
 	}
@@ -873,7 +894,7 @@ func TestProfileFailureFor(t *testing.T) {
 			}
 
 			// The report contract accepts every failure the mapping names.
-			encoded, err := failedProfileReport(tt.err, tool, record)
+			encoded, err := failedProfileReport(tt.err, tool, record, profileLimitations(true))
 			if err != nil {
 				t.Fatalf("failedProfileReport() error = %v", err)
 			}
@@ -893,7 +914,7 @@ func TestProfileFailureFor(t *testing.T) {
 		if failure, ok := profileFailureFor(unnamed); ok {
 			t.Errorf("profileFailureFor(%v) = %+v, want no frozen code", unnamed, failure)
 		}
-		if encoded, err := failedProfileReport(unnamed, tool, record); !errors.Is(err, unnamed) || encoded != nil {
+		if encoded, err := failedProfileReport(unnamed, tool, record, nil); !errors.Is(err, unnamed) || encoded != nil {
 			t.Errorf("failedProfileReport(%v) = %d bytes, %v; want the error and no report", unnamed, len(encoded), err)
 		}
 	}

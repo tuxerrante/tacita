@@ -123,6 +123,27 @@ var adoptionLimitations = []string{
 	"timing_label_coupling",
 }
 
+// CheckProfileStudyReport reports whether a decoded report can be recorded as
+// the profile study's report: a profile report of the frozen study commit that
+// discloses every adoption limitation and, when complete, enables both tiers.
+// The harness applies it before it shows a candidate, because a report the
+// evidence index rejects after the review cannot be reviewed again.
+func CheckProfileStudyReport(report Report) error {
+	if report.Kind != kindProfile || report.Repository.ResolvedCommit != proficiency.Commit {
+		return invalid("profile study report is not a profile report of the frozen %s commit", proficiency.Name)
+	}
+	for _, code := range adoptionLimitations {
+		if !slices.Contains(report.Limitations, code) {
+			return invalid("profile study report does not disclose the %s limitation", code)
+		}
+	}
+	if report.Status == statusComplete && len(report.Profiles) != catalogRules() {
+		return invalid("profile study report does not enable both tiers")
+	}
+
+	return nil
+}
+
 // profileLane decides the profile lane from the recorded study and lists its
 // artifacts. Without a study the lane has not run. A study report must carry
 // every adoption limitation. A report that is not
@@ -139,15 +160,10 @@ func profileLane(study *ProfileStudy) (LaneOutcome, []Artifact, error) {
 	if err != nil {
 		return lane, nil, fmt.Errorf("decoding the profile study report: %w", err)
 	}
+	if err := CheckProfileStudyReport(report); err != nil {
+		return lane, nil, err
+	}
 	commit, run := proficiency.Commit, profileStudyRun
-	if report.Kind != kindProfile || report.Repository.ResolvedCommit != commit {
-		return lane, nil, invalid("profile study report is not a profile report of the frozen %s commit", proficiency.Name)
-	}
-	for _, code := range adoptionLimitations {
-		if !slices.Contains(report.Limitations, code) {
-			return lane, nil, invalid("profile study report does not disclose the %s limitation", code)
-		}
-	}
 	artifacts := []Artifact{{
 		Kind: ArtifactProfileReport, RepositoryObjectID: &commit, Run: &run, Digest: Digest(study.Report),
 	}}
@@ -159,9 +175,6 @@ func profileLane(study *ProfileStudy) (LaneOutcome, []Artifact, error) {
 		return lane, artifacts, nil
 	}
 
-	if len(report.Profiles) != catalogRules() {
-		return lane, nil, invalid("profile study report does not enable both tiers")
-	}
 	if study.Review == nil {
 		return lane, nil, invalid("profile study holds a complete report without its review result")
 	}

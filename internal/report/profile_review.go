@@ -11,9 +11,9 @@ const (
 	// AdoptionLimit is the frozen adoption budget: the third acceptance must
 	// come no later than this after the clock starts.
 	AdoptionLimit = 10 * time.Minute
-	// requiredAcceptances is how many ratifications at warn pass adoption and
-	// stop the clock.
-	requiredAcceptances = 3
+	// RequiredAcceptances is how many ratifications at warn pass adoption and
+	// stop the clock, and so the fewest applicable candidates a study needs.
+	RequiredAcceptances = 3
 	// maxProfileReviewBytes bounds a review result, which lists at most the
 	// catalog's rules, on encoding and before it is parsed.
 	maxProfileReviewBytes = 1 << 20
@@ -241,9 +241,9 @@ func reviewProgress(fields ProfileReviewFields) (reviewState, error) {
 		if *candidate.Decision == DecisionAcceptAtWarn {
 			state.acceptances++
 		}
-		stopped = state.acceptances == requiredAcceptances || at > int64(AdoptionLimit)
+		stopped = state.acceptances == RequiredAcceptances || at > int64(AdoptionLimit)
 	}
-	if state.acceptances == requiredAcceptances && fields.ElapsedDurationNS != state.last {
+	if state.acceptances == RequiredAcceptances && fields.ElapsedDurationNS != state.last {
 		return state, invalid("profile review clock must stop at the third acceptance")
 	}
 
@@ -255,9 +255,9 @@ func reviewProgress(fields ProfileReviewFields) (reviewState, error) {
 // left to decide, which only an interruption explains.
 func (s reviewState) verdict(candidates int, elapsed int64) (string, string) {
 	switch {
-	case candidates < requiredAcceptances:
+	case candidates < RequiredAcceptances:
 		return outcomeFail, ReasonTooFewApplicable
-	case s.acceptances == requiredAcceptances && s.last <= int64(AdoptionLimit):
+	case s.acceptances == RequiredAcceptances && s.last <= int64(AdoptionLimit):
 		return outcomePass, ""
 	case elapsed >= int64(AdoptionLimit):
 		return outcomeFail, ReasonAdoptionTimeLimit

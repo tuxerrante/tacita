@@ -499,6 +499,127 @@ next step is the Milestone 5 decision: preregister and rerun a revised
 inferred lane, run the Milestone 4 profile lane first to inform that choice,
 or stop or split the product.
 
+## 📊 Profile adoption study result
+
+The profile study ran once on 2026-12-02 under the
+[study procedure](#profile-study-procedure). The profile lane **passes,
+agent-reviewed**: the reviewer was the automated agent the freeze record names,
+not the maintainer, so this is not evidence of a human maintainer's adoption
+cost. The inferred lane still fails, so the experiment's overall outcome is
+`fail`.
+
+The run used `make reference-run` from a clean checkout of source commit
+`908787d92877d8e5745a7807e481338577cee9d2` in the reference image, with
+reviewer `claude-sonnet-isolated-agent`. The static `tacita` binary's SHA-256
+was `eacd68d30d3f32e575420862729a3e8476ccbed9d18b91c80305edce82e258df`.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Profile report | `8cab3875dcc92722fd237d59f8006e2c4627864e00eb5bf95172ac71e22eb1de` |
+| Review result | `05f2750647f86be221cf7c3f6a38897c0419d0e75109b0de64f936197c5a878e` |
+| Evidence index digest | `36c66a8373ac0d073d5cb4c1aaf444383da38dcf563999cc0dc90565b4e8a2d5` |
+
+The black-box check before the run produced a profile report with the same
+digest; nobody read it.
+
+The report is complete. All eight rules of both tiers are applicable and the
+tree at the frozen commit complies with every one, with no exception. The
+reviewer was shown three candidates and accepted each at `warn`; the review
+stopped at the third acceptance, 8.98 seconds after the clock started, of which
+0.47 seconds were candidate generation. Five candidates were never shown.
+
+| Order | Rule | Decision | Decided at |
+| ---: | --- | --- | ---: |
+| 1 | `domain-over-layers` | `accept_at_warn` | 3.31 s |
+| 2 | `semantic-import-version` | `accept_at_warn` | 5.97 s |
+| 3 | `no-local-replace` | `accept_at_warn` | 8.98 s |
+
+No invalidating condition of the procedure was observed: the reviewer's context
+held the procedure only, it alone supplied the four answers, and the harness
+was started once.
+
+The second agent's check derived applicability and compliance of all eight
+rules from the tree and the rule text and found no disagreement with the
+report. It reported these limits on what the pass shows:
+
+- The reviewer decided from the rendered candidates alone and opened neither
+  the rule text nor the repository. Two of the three accepted records carry no
+  evidence row, because those rules list only matches and there were none, so
+  a reviewer cannot tell "checked and found nothing" from "checked nothing".
+- `semantic-import-version` and `no-local-replace` could not have failed at
+  this commit: no module path has a version suffix and no `go.mod` has a
+  `replace` directive.
+- `module-topology` complies at any single commit, because nothing names the
+  ratified set it would be compared with.
+- No rule has an exception, so the study leads to no change in Proficiency.
+
+The pass therefore shows that the profile proposals are generated, rendered,
+and ratifiable well inside the limit on a small compliant repository. It does
+not show that the rules discriminate, and it does not test a candidate with
+exceptions. On 2026-12-02 the maintainer decided that this pass is not enough
+to start the profile-only product.
+
+### Supplementary check on repositories with exceptions
+
+This check is not part of the frozen gate and changes no lane outcome. It asks
+what the study could not: whether the rules report exceptions correctly, and
+whether a reviewer can decide on a candidate that has them. It ran on
+2026-12-02 with the study's binary on the three public corpus repositories at
+their [frozen commits](#frozen-evaluation-corpus), both tiers enabled.
+
+| Repository | Report SHA-256 | Outcome |
+| --- | --- | --- |
+| `golang/tools` | `b36bfc5dc9cb8dc3f778a6ff2f5f7c45bf3fff0167aecedb2a8069bab574562d` | complete; 3 of 8 rules have exceptions |
+| `allaboutapps/go-starter` | `a69a38fa6442ace43ac99d527d710a9793c1605923f4527b89a27008f6b68bda` | complete; 3 of 8 rules have exceptions |
+| `kubernetes/kubernetes` | `814f1895cd268c629248d29d8a344896a01a3bc7e48962bedba35fab38294fce` | failed, `budget_profile_go_mod_files` |
+
+Two agents, each in a new context and one per complete report, derived all
+eight rules from a plain listing of the tree and the `go.mod` blobs before
+opening the report. Both found the report's applicability, compliance, and
+exact exception sets equal to their own, in both directions:
+
+| Rule | `golang/tools` | `go-starter` |
+| --- | --- | --- |
+| `go-version-floor` | 1 exception of 4 modules | 1 exception of 1 module |
+| `no-local-replace` | 1 exception | complies |
+| `max-package-depth` | 406 exceptions of 609 package directories | 9 exceptions of 52 |
+| `no-generic-packages` | complies | 2 exceptions |
+| the other four rules | comply | comply |
+
+Neither agent ran `go mod edit`; both read the `go.mod` files directly. The
+Kubernetes failure is correct: 39 `go.mod` files survive the exclusions,
+against a budget of 32.
+
+A third agent in a new context then reviewed the 16 candidates of the two
+complete reports under the study's decision rule, untimed and outside the
+harness. It accepted 13 and rejected 3: `go-version-floor` and
+`max-package-depth` on `go-starter`, and `max-package-depth` on
+`golang/tools`. It decided 9 candidates from the rendering alone and had to
+open the tree or a `go.mod` for the other 7. This is again an agent's review,
+not a maintainer's.
+
+The check found these defects and open questions:
+
+- Six of the 16 candidates showed no evidence row, and the reviewer could not
+  tell what those rules had examined without opening the tree.
+- 292 of the 406 `max-package-depth` exceptions on `golang/tools` are under a
+  `testdata` directory, and its only `go-version-floor` exception is a module
+  inside one. The contract does not exclude `testdata`, so the report is
+  correct and the list is not reviewable.
+- `module-topology` reports `complies` although no ratified set exists to
+  compare with.
+- The budget failure reports 33 observed `go.mod` files where the tree holds
+  39, because reading stops one past the limit. `profile_go_mod_bytes` is the
+  size of the largest file, which its name does not say.
+- `no-generic-packages` matches `utils` and not `util`, and `go-starter` has
+  a `util` package directory.
+- The Kubernetes repository cannot be profiled at all under the frozen
+  `go.mod` budget.
+
+`report_rows`, which the check of the study could not reproduce, is correct
+under the [row contract](report-v1.md): 8 profile records, 1 gate, and the
+report's limitations, with evidence facts adding no row.
+
 ## Frozen product-relevance gate
 
 The following protocol and thresholds were frozen on 2026-08-16 before Tacita

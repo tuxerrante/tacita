@@ -2,9 +2,13 @@
 
 Status: Milestone 0 contract re-frozen; Milestones 1 to 3 complete; the
 development lane failed, so the inferred lane fails without holdout evaluation;
-the Milestone 5 decision on that failure is recorded
+the Milestone 5 decision on that failure is recorded; Milestone 4 complete, with
+the profile lane passing as agent-reviewed; on 2026-12-02 the maintainer decided
+that pass is not enough to start the profile-only product
 
-Active milestone: Milestone 4 — cold-start profile evaluation
+Active milestone: extend the profile evidence beyond the
+[profile study result](docs/experiment.md#-profile-adoption-study-result),
+starting from the defects its supplementary check found
 
 Product implementation: limited to the frozen evidence-first experiment
 
@@ -242,8 +246,34 @@ profile candidates, or runs Tacita on it before the timed study:
 Steps 3 and 7 define protocol elements the frozen contract left open. Each is
 recorded as a dated amendment before any Proficiency profile output exists.
 
-Product commands, the policy manifest, and release packaging are planned only
-after step 7 records a passing profile lane.
+All seven steps are complete. Step 7 recorded a passing, agent-reviewed profile
+lane whose stated limits are that every rule already complied and no candidate
+with an exception was reviewed. The maintainer decided on 2026-12-02 that this
+is not enough to start the profile-only product.
+
+The supplementary check recorded with the result ran the profile command on the
+three public corpus repositories. It confirmed the reports against the trees
+and left this work, each item its own pull request:
+
+1. show how many inputs a rule checked, so an empty evidence list is not read
+   as an unchecked rule;
+2. state in [`docs/profiles.md`](docs/profiles.md) how the `go-core` rules
+   settle the edge cases their text leaves open;
+3. decide whether `testdata` directories and the modules inside them count as
+   package directories and modules;
+4. decide what `module-topology` proposes at the first evaluation, when no
+   ratified set exists to compare with;
+5. decide whether the 32-file `go.mod` budget, which Kubernetes exceeds with
+   39, stays;
+6. report the true count when an input budget is exceeded, and say that
+   `profile_go_mod_bytes` is the largest file;
+7. make a long exception list reviewable;
+8. repeat the review with a human reviewer on a repository that has
+   exceptions.
+
+Items 3 to 5 change a frozen rule or budget and need a maintainer decision
+before any code. Product commands, the policy manifest, and release packaging
+stay unplanned until the maintainer accepts the profile evidence as sufficient.
 
 ## 🔍 Design review records
 

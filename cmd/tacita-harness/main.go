@@ -67,9 +67,12 @@ func realMain(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	summary, err := run(ctx, args, console{in: stdin, out: stdout, clock: systemClock{}})
+	// One bounded writer carries the study's output and the summary, so output
+	// that stalled during the study cannot hold the exit either.
+	out := &boundedWriter{out: stdout, wait: outputWait}
+	summary, err := run(ctx, args, console{in: stdin, out: out, clock: systemClock{}})
 	if summary != "" {
-		if _, writeErr := io.WriteString(stdout, summary); writeErr != nil {
+		if _, writeErr := io.WriteString(out, summary); writeErr != nil {
 			return 1
 		}
 	}

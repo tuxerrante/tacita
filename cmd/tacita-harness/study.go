@@ -150,7 +150,6 @@ func validateReviewer(reviewer report.Reviewer) error {
 // report: it never started, or the profile run wrote no profile report of the
 // requested revision.
 func runStudy(ctx context.Context, terminal console, request studyRequest) (*report.ProfileStudy, string, error) {
-	terminal.out = &boundedWriter{out: terminal.out, wait: outputWait}
 	input := newLineInput(terminal.in)
 	defer input.close()
 	if err := awaitStart(ctx, terminal.out, input); err != nil {
@@ -288,7 +287,7 @@ func review(ctx context.Context, terminal console, input *lineInput, start time.
 				decision = report.DecisionReject
 			default:
 				if _, err := fmt.Fprintf(terminal.out, "unrecognized answer: enter %q or %q\n", answerAccept, answerReject); err != nil {
-					run.interrupted = true
+					run.elapsed, run.interrupted = elapsed(), true
 					return run
 				}
 			}

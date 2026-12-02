@@ -484,6 +484,31 @@ func TestProfileExcludesVendorAndGitlinks(t *testing.T) {
 	wantLines(t, profileText(t, decoded, "go-core", "module-topology"), "  applicable: false")
 }
 
+// TestProfileExcludesTestdata pins that fixtures below a `testdata` directory
+// are no profile input: a malformed go.mod there is never parsed, nothing
+// there counts against a budget, and its directories are no package
+// directories. A name that merely contains `testdata` is ordinary input.
+func TestProfileExcludesTestdata(t *testing.T) {
+	repository, _ := newTree(t,
+		file("main.go", "package main\n"),
+		file("testdata/mod/go.mod", "not a go.mod {{{\n"),
+		file("testdata/src/a/b/c/d/deep.go", "package d\n"),
+		file("lint/testdata/utils/u.go", "package utils\n"),
+		file("mytestdata/utils/u.go", "package utils\n"),
+	)
+	removeGoFromPath(t)
+
+	decoded := completeProfile(t, requestFor(repository, bothTiers...))
+
+	observed := observedBudgets(t, decoded)
+	if observed["profile_go_mod_files"] != 0 || observed["profile_go_paths"] != 2 {
+		t.Errorf("observed = %v, want no go.mod and two .go paths", observed)
+	}
+	wantLines(t, profileText(t, decoded, "spf13-idiomatic", "no-generic-packages"),
+		"  current_tree: exceptions", "  evidence: 1", `    exception: directory="mytestdata/utils"`)
+	wantLines(t, profileText(t, decoded, "go-core", "module-topology"), "  applicable: false")
+}
+
 func TestProfileDoesNotReadSymbolicLinks(t *testing.T) {
 	repository, _ := newTree(t,
 		file("real.mod", rootGoMod),

@@ -22,9 +22,12 @@ const (
 	rootDirectory = "."
 	pathSeparator = '/'
 	vendorSegment = "vendor"
-	modFileName   = "go.mod"
-	goSuffix      = ".go"
-	testSuffix    = "_test.go"
+	// testdataSegment names the directories the Go command ignores, which hold
+	// fixtures and no package or module of the repository.
+	testdataSegment = "testdata"
+	modFileName     = "go.mod"
+	goSuffix        = ".go"
+	testSuffix      = "_test.go"
 )
 
 // ModFile is one go.mod regular-file entry of the resolved commit.
@@ -37,13 +40,13 @@ type ModFile struct {
 }
 
 // Input is everything one evaluation reads. The caller lists the regular-file
-// entries of one resolved commit and has already dropped gitlinks and every
-// path with a `vendor` segment.
+// entries of one resolved commit and has already dropped gitlinks, every path
+// with a `vendor` segment, and every path [ExcludedPath] reports.
 //
 // Paths are raw Git path bytes with `/` separators. Evaluation never cleans,
 // case-folds, or normalizes them, and never touches the filesystem. A path
-// that is empty, holds a NUL byte, an empty segment, a `.`, `..`, or `vendor`
-// segment, or repeats another path is an [InputError], because a tree listing
+// that is empty, holds a NUL byte, an empty segment, a `.`, `..`, `vendor`, or
+// `testdata` segment, or repeats another path is an [InputError], because a tree listing
 // that honors the exclusions cannot produce one. Entries may be in any order.
 type Input struct {
 	// BundleVersion must be [BundleVersion].
@@ -273,6 +276,20 @@ func enabledProfiles(tiers []Tier) ([]Profile, error) {
 	return selected, nil
 }
 
+// ExcludedPath reports whether a repository-relative path is outside profile
+// input because one of its `/` separated segments is exactly `testdata`. The
+// Go command ignores such directories, so a `go.mod` or `.go` file below one
+// is a fixture: it is not read, not counted against a budget, and is neither a
+// module nor part of a package directory. The comparison is byte exact.
+func ExcludedPath(path string) bool {
+	for segment := range strings.SplitSeq(path, string(pathSeparator)) {
+		if segment == testdataSegment {
+			return true
+		}
+	}
+	return false
+}
+
 // validatePath rejects a path no exclusion-honoring tree listing produces.
 func validatePath(field, path string) error {
 	if path == "" {
@@ -289,6 +306,8 @@ func validatePath(field, path string) error {
 			return &InputError{Field: field, Value: path, Reason: "relative segment"}
 		case vendorSegment:
 			return &InputError{Field: field, Value: path, Reason: "vendor segment"}
+		case testdataSegment:
+			return &InputError{Field: field, Value: path, Reason: "testdata segment"}
 		}
 	}
 	return nil

@@ -188,8 +188,8 @@ func completeReport(t *testing.T, commit string, goMod bool, packages bool) (rep
 			record.SourceCommit = &source
 		}
 		if (rule.goMod && goMod) || (!rule.goMod && packages) {
-			complies, directory := false, report.Bytes(hostile)
-			record.Applicable, record.Complies = true, &complies
+			complies, checked, directory := false, 1, report.Bytes(hostile)
+			record.Applicable, record.Complies, record.Checked = true, &complies, &checked
 			record.Evidence = []report.ProfileEvidence{{Directory: &directory, Violation: true}}
 		} else {
 			reason := report.ReasonProfileNotApplicable

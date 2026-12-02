@@ -23,11 +23,18 @@ const (
 	maxProfileText = 2048
 )
 
-// Applicability bases: what a rule needs at the resolved commit to apply.
+// Applicability bases: what a rule needs at the resolved commit to apply, and
+// what it examines there.
 const (
 	basisGoMod            = "go_mod"
 	basisPackageDirectory = "package_directory"
 )
+
+// checkedUnits names, for text, the inputs a rule of each basis examines.
+var checkedUnits = map[string]string{
+	basisGoMod:            "go_mod_files",
+	basisPackageDirectory: "package_directories",
+}
 
 // profileRule is one frozen rule and its applicability basis.
 type profileRule struct {
@@ -84,6 +91,7 @@ type Profile struct {
 	Applicable          bool              `json:"applicable"`
 	NotApplicableReason *string           `json:"not_applicable_reason"`
 	Complies            *bool             `json:"complies"`
+	Checked             *int              `json:"checked"`
 	Evidence            []ProfileEvidence `json:"evidence"`
 }
 
@@ -302,13 +310,16 @@ func validateProfile(record Profile) ([2]int, error) {
 
 	if !record.Applicable {
 		if record.NotApplicableReason == nil || *record.NotApplicableReason != ReasonProfileNotApplicable ||
-			record.Complies != nil || len(record.Evidence) > 0 {
+			record.Complies != nil || record.Checked != nil || len(record.Evidence) > 0 {
 			return position, invalid("profile %s is not applicable but holds compliance or lacks its reason", name)
 		}
 		return position, nil
 	}
 	if record.NotApplicableReason != nil || record.Complies == nil {
 		return position, invalid("profile %s is applicable but holds a reason or lacks compliance", name)
+	}
+	if record.Checked == nil || *record.Checked < 1 {
+		return position, invalid("profile %s is applicable but checked no input", name)
 	}
 	violated := false
 	for index, fact := range record.Evidence {
@@ -332,13 +343,14 @@ func validateProfile(record Profile) ([2]int, error) {
 }
 
 // validateProfileShape requires a complete profile report to hold every rule
-// of each tier it enables, applicability that agrees within each basis and
-// with the helper version, the profile budget table with every observed
+// of each tier it enables, applicability and checked inputs that agree within
+// each basis, applicability that agrees with the helper version, the profile budget table with every observed
 // budget passing, and exactly the profile-wide gate, decided on the number of
 // applicable records.
 func validateProfileShape(report Report) error {
 	perTier := make(map[string]int)
 	applicableByBasis := make(map[string]bool)
+	checkedByBasis := make(map[string]int)
 	applicable := 0
 	for _, record := range report.Profiles {
 		_, rule, _, _ := catalogRule(record.Tier, record.RuleID)
@@ -349,6 +361,10 @@ func validateProfileShape(report Report) error {
 		applicableByBasis[rule.basis] = record.Applicable
 		if record.Applicable {
 			applicable++
+			if seen, ok := checkedByBasis[rule.basis]; ok && seen != *record.Checked {
+				return invalid("complete profile report disagrees on the %s inputs checked", rule.basis)
+			}
+			checkedByBasis[rule.basis] = *record.Checked
 		}
 	}
 	if len(perTier) == 0 {

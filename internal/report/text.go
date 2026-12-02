@@ -256,6 +256,7 @@ func (p *textPrinter) profile(record Profile) {
 	p.line("  applicable: " + strconv.FormatBool(record.Applicable))
 	p.line("  not_applicable_reason: " + optional(record.NotApplicableReason, word))
 	p.line("  current_tree: " + optional(record.Complies, currentTreeText))
+	p.line("  checked: " + checkedText(record))
 	p.line("  evidence: " + strconv.Itoa(len(record.Evidence)))
 	for _, fact := range record.Evidence {
 		label := "    fact: "
@@ -264,6 +265,22 @@ func (p *textPrinter) profile(record Profile) {
 		}
 		p.line(label + factText(fact))
 	}
+}
+
+// checkedText renders the number of inputs a record's rule examined with the
+// kind of input, which the rule's frozen applicability basis decides.
+func checkedText(record Profile) string {
+	if record.Checked == nil {
+		return textNone
+	}
+	count := strconv.Itoa(*record.Checked)
+	// The renderer also prints records no decoder has validated, whose rule
+	// may be outside the catalog and so has no unit.
+	if _, rule, _, ok := catalogRule(record.Tier, record.RuleID); ok {
+		return count + " " + checkedUnits[rule.basis]
+	}
+
+	return count
 }
 
 // currentTreeText renders the complies field. A profile record proposes an

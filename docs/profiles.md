@@ -181,7 +181,9 @@ declared provenance.
 ## Applicability and candidate output
 
 Each enabled, applicable rule emits exactly one candidate even when current
-evidence complies. Non-applicable rules emit no candidate and record a reason.
+evidence complies. A candidate states how many inputs its rule examined, parsed
+`go.mod` files or Go package directories, so that a rule recording no fact is
+distinguishable from a rule that examined nothing. Non-applicable rules emit no candidate and record a reason.
 Current violations are evidence, not automatic rejection.
 
 Profile candidates are ordered by enabled tier order (`go-core`,

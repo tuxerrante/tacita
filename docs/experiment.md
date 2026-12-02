@@ -60,6 +60,16 @@ corpus ID, configuration grid, numeric threshold of a gate, selector key, or
 report field, and it was made before Tacita produced any profile output for the
 Proficiency study repository.
 
+On 2026-12-02, after the Proficiency profile study ran, the profile record of
+the [`report-v1` contract](report-v1.md#profile-records) gained the `checked`
+field. In the study two of the three accepted candidates showed no evidence
+row, and neither the reviewer nor the agent that checked the run could tell
+whether those rules had examined anything. The field changes no rule, corpus
+ID, numeric threshold, or gate, and it does not change the study's recorded
+outcome. It does change the bytes of every profile report: the study's profile
+report was written before the field existed, so a later Tacita build does not
+decode it, and its digest stays tied to the recorded binary.
+
 On 2026-12-02 the reviewer of the Proficiency profile adoption study was
 amended. The protocol named the repository's maintainer, `tuxerrante`, for both
 adoption studies. The profile study is instead reviewed once by an automated

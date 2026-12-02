@@ -60,6 +60,38 @@ corpus ID, configuration grid, numeric threshold of a gate, selector key, or
 report field, and it was made before Tacita produced any profile output for the
 Proficiency study repository.
 
+On 2026-12-02 the reviewer of the Proficiency profile adoption study was
+amended. The protocol named the repository's maintainer, `tuxerrante`, for both
+adoption studies. The profile study is instead reviewed once by an automated
+agent, a Claude Sonnet language model started in a new context, and its review
+result records reviewer kind `automated_agent`.
+
+The reason is reviewer bias. Between the freeze and this study the maintainer
+directed the implementation of the profile rules, read their output on three
+repositories outside the corpus, and changed one rule after seeing that output,
+as the amendment of 2026-12-01 records. A reviewer who shaped the rules and has
+already seen how they read on real code cannot give the unprimed first
+judgement the timed run is meant to capture, and cannot show that the judgement
+was unprimed. An agent's context can be controlled and inspected: it holds the
+[study procedure](#profile-study-procedure) and nothing else about Tacita, its
+development, or Proficiency, so first exposure holds by construction instead of
+by self-attestation.
+
+This changes what the gate measures, which is a reported limitation of the
+profile lane. The frozen gate measured the adoption cost of a human maintainer
+with decision history in the repository. An agent has no such history and does
+not read at a human's pace, so a pass shows that the proposals can be judged
+and ratified from their rendered evidence within the limit; it is not evidence
+that the maintainer would ratify the same rules in 10 minutes. The lane's
+outcome is reported as agent-reviewed wherever it is cited. The maintainer's
+judgement enters afterwards, outside the gate, when reviewing the changes the
+accepted ratifications lead to.
+
+This amendment changes no corpus ID, numeric threshold, time limit, required
+acceptance count, presentation order, restart rule, or report field. The
+inferred-lane reviewer is unchanged. It was made before Tacita produced any
+profile output for the Proficiency study repository.
+
 ## Hypotheses
 
 ### Repository-inferred candidates
@@ -629,6 +661,60 @@ lane passes only if its adoption timing passes. The overall product gate
 requires both lanes; success in one cannot compensate for failure or an
 inconclusive result in the other.
 
+### Profile study procedure
+
+The profile study runs once, as part of a full harness run, under the
+[reviewer amendment](#freeze-record) of 2026-12-02.
+
+Before the run:
+
+1. The source is a clean checkout of a commit on `main` that contains this
+   procedure, and the reference image is built from it with
+   `make reference-image`.
+2. `CORPUS` holds the four bare clones at their frozen commits and `OUT` is an
+   empty directory that outlives the session.
+3. The command may be checked once as a black box: `tacita profile` runs on the
+   frozen Proficiency commit in the reference image with its output written to
+   a file nobody opens, and only the exit status, elapsed time, peak memory,
+   and SHA-256 of the output are read.
+4. The reviewer is a new agent context that receives this procedure, the
+   command below, and the decision rule, and no Tacita output of any kind.
+
+The run:
+
+```sh
+make reference-run CORPUS=<dir> OUT=<dir> \
+  REVIEWER_ID=<id> REVIEWER_KIND=automated_agent
+```
+
+The harness calibrates the corpus, then asks for `start`. Everything before
+`start` is setup and outside the clock. From `start` on, the harness owns the
+clock, the candidate order, and the review result, as
+[`architecture.md`](architecture.md#resource-limits)
+describes. The agent has no terminal, so its answers reach the container's
+standard input through a named pipe and it reads the harness's standard output
+from a file; nothing else writes to that pipe.
+
+The decision rule is the one the gate names: the reviewer enters `accept` only
+for a candidate it would ratify at `warn` for this repository, judged from the
+rendered rule, its evidence, and its exceptions, and `reject` otherwise. While
+the clock runs the reviewer may read [`profiles.md`](profiles.md) and the
+Proficiency tree at the frozen commit, read-only; that time counts.
+
+The run is invalid, and the lane is `inconclusive`, if any of these holds:
+
+- the reviewer's context held Proficiency profile output, or any Tacita output,
+  before `start`;
+- anything other than the reviewer supplied an answer;
+- the harness was started again after `start` was entered;
+- the source was not the recorded commit, or the checkout was not clean.
+
+After the run the evidence bundle is kept unchanged. A second agent, also in a
+new context, checks each accepted ratification against the Proficiency tree and
+the rule's text in [`profiles.md`](profiles.md). That check is not part of the
+gate and cannot change the review result; a ratification it finds wrong is
+reported beside the lane outcome.
+
 ## Gate outcome semantics
 
 Every required engineering dimension is evaluated independently. A composite
@@ -740,7 +826,8 @@ Tacita candidate mining or metric inspection:
 
 All five repositories are anonymously available over HTTPS at the frozen
 commits. The qualified reviewer for the adoption studies is `tuxerrante`, the
-owner and maintainer of both adoption repositories before the freeze date.
+owner and maintainer of both adoption repositories before the freeze date; the
+[freeze record](#freeze-record) replaces the reviewer of the profile study.
 Review is limited to areas where the reviewer has direct decision history.
 A passing review shows that this repository's own maintainer recognizes the
 sampled candidates; it is not evidence of agreement among maintainers in

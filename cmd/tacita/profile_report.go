@@ -75,6 +75,7 @@ func profileRecords(result profile.Result) ([]report.Profile, error) {
 				}
 				record.Applicable = true
 				record.Complies = &candidate.Complies
+				record.Checked = &candidate.Checked
 				record.Evidence = facts
 			case notApplicable[rule.Identity()]:
 				reason := report.ReasonProfileNotApplicable

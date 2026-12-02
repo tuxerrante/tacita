@@ -155,6 +155,7 @@ func TestRenderProfileTextRecords(t *testing.T) {
 		"  applicable: true\n" +
 		"  not_applicable_reason: (none)\n" +
 		"  current_tree: exceptions\n" +
+		"  checked: 2 go_mod_files\n" +
 		"  evidence: 2\n" +
 		"    fact: module_root=\".\" go_directive=\"1.27\"\n" +
 		"    exception: module_root=\"tools\" go_directive=\"1.21\"\n"
@@ -174,6 +175,7 @@ func TestRenderProfileTextRecords(t *testing.T) {
 		"  applicable: true\n" +
 		"  not_applicable_reason: (none)\n" +
 		"  current_tree: complies\n" +
+		"  checked: 2 package_directories\n" +
 		"  evidence: 0\n"
 	if got := renderedProfile(t, record("domain-over-layers")); got != compliant {
 		t.Errorf("compliant record =\n%s\nwant\n%s", got, compliant)
@@ -194,6 +196,7 @@ func TestRenderProfileTextRecords(t *testing.T) {
 		"  applicable: false\n" +
 		"  not_applicable_reason: profile_not_applicable\n" +
 		"  current_tree: (none)\n" +
+		"  checked: (none)\n" +
 		"  evidence: 0\n"
 	if got := renderedProfile(t, sparse.Profiles[1]); got != notApplicable {
 		t.Errorf("not applicable record =\n%s\nwant\n%s", got, notApplicable)
@@ -576,9 +579,9 @@ func FuzzRenderText(f *testing.F) {
 				t.Fatalf("line %q decodes to %q, want %q", lines[line], back, want)
 			}
 		}
-		_, fact, _ := strings.Cut(lines[13], "module_root=")
+		_, fact, _ := strings.Cut(lines[14], "module_root=")
 		if back := unquote(t, leadingQuoted(t, fact)); back != first {
-			t.Fatalf("evidence line %q decodes its module root to %q, want %q", lines[13], back, first)
+			t.Fatalf("evidence line %q decodes its module root to %q, want %q", lines[14], back, first)
 		}
 	})
 }

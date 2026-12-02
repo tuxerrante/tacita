@@ -729,3 +729,35 @@ func TestEvaluateRulesObservesCancellation(t *testing.T) {
 		t.Errorf("evaluateRules() = %+v, want a zero Result", result)
 	}
 }
+
+// TestEvaluateRulesCountsCheckedInputs pins what a candidate without evidence
+// still says it examined: every parsed go.mod for a rule that needs one, and
+// every package directory otherwise.
+func TestEvaluateRulesCountsCheckedInputs(t *testing.T) {
+	modules := []module{
+		testModule(".", "example.com/app", "1.25"),
+		testModule("tools", "example.com/app/tools", "1.25"),
+	}
+	directories := []string{".", "cmd/app", "internal/store"}
+
+	result, err := evaluateRules(t.Context(), Profiles(), modules, directories)
+	if err != nil {
+		t.Fatalf("evaluateRules() error = %v", err)
+	}
+	if len(result.Candidates) != 8 {
+		t.Fatalf("evaluateRules() emitted %d candidates, want 8", len(result.Candidates))
+	}
+	for _, candidate := range result.Candidates {
+		rule, err := LookupRule(candidate.Identity())
+		if err != nil {
+			t.Fatalf("LookupRule(%s) error = %v", candidate.Identity(), err)
+		}
+		want := len(directories)
+		if rule.Applicability == AppliesToGoMod {
+			want = len(modules)
+		}
+		if candidate.Checked != want {
+			t.Errorf("%s Checked = %d, want %d", candidate.Identity(), candidate.Checked, want)
+		}
+	}
+}

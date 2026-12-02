@@ -97,6 +97,11 @@ type Candidate struct {
 	Expectation string
 	// Complies reports whether the commit's evidence meets the expectation.
 	Complies bool
+	// Checked is the number of inputs the rule examined: parsed go.mod files
+	// for a rule that needs one, Go package directories otherwise. It is at
+	// least one, and it tells a rule that examined its inputs and recorded no
+	// fact from a rule that examined nothing.
+	Checked int
 	// Evidence is sorted by its fields' bytes in declaration order, which is
 	// the order the report's evidence facts use, and holds each fact once.
 	Evidence []Evidence
@@ -376,7 +381,8 @@ func evaluateRules(ctx context.Context, tiers []Profile, modules []module, direc
 			if err := ctx.Err(); err != nil {
 				return Result{}, fmt.Errorf("evaluating profiles: %w", err)
 			}
-			if reason, applicable := applicability(rule, modules, directories); !applicable {
+			reason, checked := applicability(rule, modules, directories)
+			if checked == 0 {
 				result.NotApplicable = append(result.NotApplicable, NotApplicable{
 					Tier:   rule.Tier,
 					RuleID: rule.ID,
@@ -402,6 +408,7 @@ func evaluateRules(ctx context.Context, tiers []Profile, modules []module, direc
 				SourceCommitPinned: tier.SourceCommitPinned,
 				Expectation:        rule.Expectation,
 				Complies:           !slices.ContainsFunc(evidence, func(e Evidence) bool { return e.Violation }),
+				Checked:            checked,
 				Evidence:           evidence,
 			})
 		}
@@ -429,14 +436,16 @@ func rejectDuplicateModulePaths(modules []module) error {
 	return nil
 }
 
-func applicability(rule Rule, modules []module, directories []string) (Reason, bool) {
+// applicability returns the number of inputs a rule examines and, for a rule
+// with none, why it is not applicable.
+func applicability(rule Rule, modules []module, directories []string) (Reason, int) {
 	switch rule.Applicability {
 	case AppliesToGoMod:
-		return ReasonNoGoMod, len(modules) > 0
+		return ReasonNoGoMod, len(modules)
 	case AppliesToPackageDirectory:
-		return ReasonNoPackageDirectory, len(directories) > 0
+		return ReasonNoPackageDirectory, len(directories)
 	default:
-		return "", false
+		return "", 0
 	}
 }
 

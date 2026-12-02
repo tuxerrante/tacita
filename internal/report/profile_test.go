@@ -42,6 +42,7 @@ func profileRecord(tier string, rule string) Profile {
 		Expectation:    "The frozen expectation of " + rule + ".",
 		Applicable:     true,
 		Complies:       flag(true),
+		Checked:        number(2),
 	}
 	if tier == "spf13-idiomatic" {
 		commit := spf13Commit
@@ -152,7 +153,7 @@ func withoutGoMod(report *Report) {
 			continue
 		}
 		reason := ReasonProfileNotApplicable
-		record.Applicable, record.NotApplicableReason, record.Complies, record.Evidence = false, &reason, nil, nil
+		record.Applicable, record.NotApplicableReason, record.Complies, record.Checked, record.Evidence = false, &reason, nil, nil, nil
 	}
 	report.Gates = []Gate{profileGate(applicable)}
 }
@@ -195,11 +196,11 @@ func TestProfileReportEncodesCanonically(t *testing.T) {
 			`","origin":"profile","tier":"go-core","rule_id":"go-version-floor","profile_version":"go-core/v1",` +
 			`"source_url":"https://go.dev/ref/mod","source_commit":null,` +
 			`"expectation":"The frozen expectation of go-version-floor.","applicable":false,` +
-			`"not_applicable_reason":"profile_not_applicable","complies":null,"evidence":[]}`,
+			`"not_applicable_reason":"profile_not_applicable","complies":null,"checked":null,"evidence":[]}`,
 		"applicable record with non-UTF-8 evidence": `"rule_id":"max-package-depth","profile_version":"spf13-idiomatic/v1",` +
 			`"source_url":"https://github.com/spf13/go-skills/blob/` + spf13Commit + `/go/SKILL.md","source_commit":"` + spf13Commit +
 			`","expectation":"The frozen expectation of max-package-depth.","applicable":true,"not_applicable_reason":null,` +
-			`"complies":false,"evidence":[{"module_root":{"bytes_b64url":"Lg","display":"."},"module_path":null,` +
+			`"complies":false,"checked":2,"evidence":[{"module_root":{"bytes_b64url":"Lg","display":"."},"module_path":null,` +
 			`"go_directive":null,"directory":{"bytes_b64url":"YS9i_w","display":null},"depth":2,"replacement":null,` +
 			`"requirement":null,"violation":true}]}`,
 		"tail": `"preregistered_checks":[],"metrics":[],"gates":[{"configuration_id":null,"id":"applicable_profile_candidates",` +
@@ -247,7 +248,7 @@ func TestProfileReportRoundTripsDeterministically(t *testing.T) {
 			for index := range r.Profiles {
 				reason := ReasonProfileNotApplicable
 				r.Profiles[index].Applicable, r.Profiles[index].NotApplicableReason = false, &reason
-				r.Profiles[index].Complies, r.Profiles[index].Evidence = nil, nil
+				r.Profiles[index].Complies, r.Profiles[index].Checked, r.Profiles[index].Evidence = nil, nil, nil
 			}
 			r.Gates = []Gate{profileGate(0)}
 		},
@@ -346,6 +347,18 @@ func TestEncodeRejectsProfileContractViolations(t *testing.T) {
 		},
 		"applicable with a reason":      func(r *Report) { r.Profiles[0].NotApplicableReason = text(ReasonProfileNotApplicable) },
 		"applicable without compliance": func(r *Report) { r.Profiles[0].Complies = nil },
+		"not applicable with checked inputs": func(r *Report) {
+			withoutGoMod(r)
+			r.Profiles[0].Checked = number(1)
+		},
+		"applicable without checked inputs": func(r *Report) { r.Profiles[0].Checked = nil },
+		"applicable with no checked input":  func(r *Report) { r.Profiles[0].Checked = number(0) },
+		"go.mod rules disagree on checked inputs": func(r *Report) {
+			record(r, "no-heavy-test-frameworks").Checked = number(3)
+		},
+		"package rules disagree on checked inputs": func(r *Report) {
+			record(r, "max-package-depth").Checked = number(3)
+		},
 		"evidence without a field": func(r *Report) {
 			record(r, "domain-over-layers").Evidence = []ProfileEvidence{{}}
 		},
@@ -374,7 +387,7 @@ func TestEncodeRejectsProfileContractViolations(t *testing.T) {
 		"go.mod rules disagree on applicability": func(r *Report) {
 			reason := ReasonProfileNotApplicable
 			r.Profiles[0].Applicable, r.Profiles[0].NotApplicableReason = false, &reason
-			r.Profiles[0].Complies, r.Profiles[0].Evidence = nil, nil
+			r.Profiles[0].Complies, r.Profiles[0].Checked, r.Profiles[0].Evidence = nil, nil, nil
 			r.Gates = []Gate{profileGate(7)}
 		},
 		"helper absent though go.mod rules apply": func(r *Report) { r.Tool.GoHelperVersion = nil },
@@ -462,14 +475,14 @@ func TestProfileGateFailsBelowThreeApplicableRecords(t *testing.T) {
 	withoutGoMod(&report)
 	reason := ReasonProfileNotApplicable
 	last := &report.Profiles[2]
-	last.Applicable, last.NotApplicableReason, last.Complies, last.Evidence = false, &reason, nil, nil
+	last.Applicable, last.NotApplicableReason, last.Complies, last.Checked, last.Evidence = false, &reason, nil, nil, nil
 	first := &report.Profiles[0]
-	first.Applicable, first.NotApplicableReason, first.Complies, first.Evidence = false, &reason, nil, nil
+	first.Applicable, first.NotApplicableReason, first.Complies, first.Checked, first.Evidence = false, &reason, nil, nil, nil
 	if _, err := Encode(report); !errors.Is(err, ErrEncode) {
 		t.Fatalf("package-directory rules disagreeing: Encode() error = %v, want ErrEncode", err)
 	}
 	second := &report.Profiles[1]
-	second.Applicable, second.NotApplicableReason, second.Complies, second.Evidence = false, &reason, nil, nil
+	second.Applicable, second.NotApplicableReason, second.Complies, second.Checked, second.Evidence = false, &reason, nil, nil, nil
 	report.Gates = []Gate{profileGate(0)}
 
 	encoded, err := Encode(report)

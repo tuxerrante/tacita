@@ -306,7 +306,8 @@ func TestProfileEvaluatesARootModule(t *testing.T) {
 		`    fact: module_root="." module_path="example.com/root"`)
 	wantLines(t, profileText(t, decoded, "go-core", "go-version-floor"),
 		"  current_tree: complies", `    fact: module_root="." go_directive="1.25"`)
-	wantLines(t, profileText(t, decoded, "go-core", "no-local-replace"), "  current_tree: complies", "  evidence: 0")
+	wantLines(t, profileText(t, decoded, "go-core", "no-local-replace"),
+		"  current_tree: complies", "  checked: 1 go_mod_files", "  evidence: 0")
 	wantLines(t, profileText(t, decoded, "go-core", "semantic-import-version"),
 		"  current_tree: complies", `    fact: module_root="." module_path="example.com/root"`)
 	wantLines(t, profileText(t, decoded, "spf13-idiomatic", "max-package-depth"),
@@ -418,7 +419,7 @@ func TestProfileWithoutGoModNeedsNoHelper(t *testing.T) {
 					continue
 				}
 				if record.NotApplicableReason == nil || *record.NotApplicableReason != "profile_not_applicable" ||
-					record.Complies != nil || len(record.Evidence) != 0 {
+					record.Complies != nil || record.Checked != nil || len(record.Evidence) != 0 {
 					t.Errorf("not applicable record = %+v", record)
 				}
 			}

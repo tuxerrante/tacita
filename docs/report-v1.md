@@ -261,6 +261,7 @@ order:
 | `applicable` | boolean | Whether the rule applies at the resolved commit |
 | `not_applicable_reason` | string or null | `profile_not_applicable` exactly when `applicable` is `false` |
 | `complies` | boolean or null | Whether the tree meets the expectation; `null` exactly when `applicable` is `false` |
+| `checked` | integer or null | The number of inputs the rule examined, at least 1; `null` exactly when `applicable` is `false` |
 | `evidence` | array | Evidence facts in canonical order; empty when `applicable` is `false` |
 
 Tier, rule ID, version, and source commit outside the frozen catalog of
@@ -268,6 +269,13 @@ Tier, rule ID, version, and source commit outside the frozen catalog of
 record is the profile candidate that review presents; a record that is not
 applicable emits no candidate. The reason does not repeat which input was
 missing, because each rule's applicability condition is frozen with the rule.
+
+`checked` counts the parsed `go.mod` files for a rule that needs a valid
+`go.mod` and the Go package directories for a rule that needs one. It lets a
+reader tell a rule that examined its inputs and recorded no fact from a rule
+that examined nothing: a compliant record with empty `evidence` still states
+how much it checked. Text renders the count with its unit, `go_mod_files` or
+`package_directories`.
 
 Each evidence fact contains `module_root`, `module_path`, `go_directive`,
 `directory`, `depth`, `replacement`, `requirement`, and `violation`, in that
@@ -299,6 +307,7 @@ A `complete` profile report additionally holds:
 - applicability that agrees across the rules sharing a condition: the five
   rules that need a valid `go.mod` apply together, and so do the three that
   need a Go package directory;
+- one `checked` count across the applicable rules sharing a condition;
 - `tool.go_helper_version` set exactly when the `go.mod` rules apply;
 - exactly the profile budget records, each observed budget passing: the six
   profile budgets, `elapsed_time`, `git_stderr`, `git_stdout`,

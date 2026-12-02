@@ -53,6 +53,9 @@ type repositoryRun struct {
 }
 
 func main() {
+	// A reader that closes stdout must fail the write, not kill the process:
+	// an interrupted profile study still has to record its evidence.
+	signal.Ignore(syscall.SIGPIPE)
 	os.Exit(realMain(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
 
@@ -117,7 +120,7 @@ func run(ctx context.Context, args []string, terminal console) (string, error) {
 		study = &studyRequest{
 			tacita: *tacita, runner: *runner, out: *out, name: studyName,
 			repository: *paths[report.Proficiency().Name], revision: report.Proficiency().Commit,
-			reviewer: reviewer,
+			reviewer: reviewer, accepts: report.CheckProfileStudyReport,
 		}
 	case *reviewerID != "" || *reviewerKind != "":
 		return "", errors.New(usage)

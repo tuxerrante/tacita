@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -56,9 +57,58 @@ type console struct {
 	clock clock
 }
 
+// outputWait bounds one write to the reviewer. It is wall time, not study
+// time: the study clock keeps running while a write waits.
+const outputWait = 5 * time.Second
+
+// errOutputStalled reports output the reviewer's side stopped reading.
+var errOutputStalled = errors.New("profile study output stalled")
+
+// boundedWriter keeps the reviewer's output from holding the study. A write
+// that does not finish within wait fails, and so does every write after a
+// failure, so a reader that stops reading interrupts the review instead of
+// blocking the artifacts that record it. A stalled write is abandoned and ends
+// with the process.
+type boundedWriter struct {
+	out    io.Writer
+	wait   time.Duration
+	failed error
+}
+
+func (w *boundedWriter) Write(data []byte) (int, error) {
+	if w.failed != nil {
+		return 0, w.failed
+	}
+	type outcome struct {
+		written int
+		err     error
+	}
+	done := make(chan outcome, 1)
+	// The caller may reuse data once Write returns, and an abandoned write
+	// still holds its argument.
+	content := bytes.Clone(data)
+	go func() {
+		written, err := w.out.Write(content)
+		done <- outcome{written, err}
+	}()
+
+	timer := time.NewTimer(w.wait)
+	defer timer.Stop()
+	select {
+	case result := <-done:
+		w.failed = result.err
+		return result.written, result.err
+	case <-timer.C:
+		w.failed = errOutputStalled
+		return 0, w.failed
+	}
+}
+
 // studyRequest is one timed profile study: the Tacita binary and runner
 // description, the output directory and artifact name, the repository and the
-// revision whose profile candidates are reviewed, and the reviewer.
+// revision whose profile candidates are reviewed, and the reviewer. A non-nil
+// accepts holds what the evidence index requires of the report; it is applied
+// before any candidate is shown.
 type studyRequest struct {
 	tacita     string
 	runner     string
@@ -67,6 +117,7 @@ type studyRequest struct {
 	repository string
 	revision   string
 	reviewer   report.Reviewer
+	accepts    func(report.Report) error
 }
 
 // validateReviewer applies the review result's own reviewer rule before
@@ -99,6 +150,7 @@ func validateReviewer(reviewer report.Reviewer) error {
 // report: it never started, or the profile run wrote no profile report of the
 // requested revision.
 func runStudy(ctx context.Context, terminal console, request studyRequest) (*report.ProfileStudy, string, error) {
+	terminal.out = &boundedWriter{out: terminal.out, wait: outputWait}
 	input := newLineInput(terminal.in)
 	defer input.close()
 	if err := awaitStart(ctx, terminal.out, input); err != nil {
@@ -123,6 +175,11 @@ func runStudy(ctx context.Context, terminal console, request studyRequest) (*rep
 	if decoded.Kind != kindProfile || decoded.Repository.ResolvedCommit != request.revision {
 		return nil, summary, fmt.Errorf("profile study: the run wrote a %s report of %s, want a %s report of %s",
 			decoded.Kind, decoded.Repository.ResolvedCommit, kindProfile, request.revision)
+	}
+	if request.accepts != nil {
+		if err := request.accepts(decoded); err != nil {
+			return nil, summary, fmt.Errorf("profile study: %w", err)
+		}
 	}
 	study := &report.ProfileStudy{Report: encoded}
 	if decoded.Status != statusComplete {

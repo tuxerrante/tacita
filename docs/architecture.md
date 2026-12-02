@@ -983,7 +983,9 @@ answer.
    and any `proficiency.profile.stderr.txt`. That sidecar measures the child
    alone and is not an evidence artifact.
 3. A run that writes no report, bytes that do not decode, or a report that is
-   not a `profile` report of the study's commit is an error: the index holds
+   not a `profile` report of the study's commit, or a report the evidence index
+   would reject for a missing adoption limitation or tier, is an error: the
+   index holds
    no profile artifact and the harness exits `1` after writing it. A report
    that is not `complete` is recorded without a review, which fails the lane
    with `report_not_complete`.
@@ -1002,7 +1004,10 @@ answer.
    when the 10-minute limit has elapsed, whether the reviewer is silent or
    answering: an answer read after the limit is not recorded, and no candidate
    is presented at or after it. The end of stdin, cancellation, and a failed
-   write to stdout stop it as an external interruption.
+   write to stdout stop it as an external interruption. A write to stdout that
+   does not finish within five seconds is a failed write, and the harness
+   ignores `SIGPIPE`, so a reader that stops reading or goes away interrupts
+   the review without preventing its artifacts from being written.
 7. The harness derives the outcome in the
    [contract's order](report-v1.md#-tacitaprofile-review-resultv1), writes
    `proficiency.profile.review-result.json`, and records the report and the

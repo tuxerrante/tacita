@@ -502,6 +502,64 @@ func TestReviewTreatsAnOutputFailureAsAnInterruption(t *testing.T) {
 	}
 }
 
+// stalledWriter blocks every write until the test ends, as a full pipe whose
+// reader stopped reading does.
+type stalledWriter struct {
+	release chan struct{}
+	writes  chan struct{}
+}
+
+func (w *stalledWriter) Write(data []byte) (int, error) {
+	w.writes <- struct{}{}
+	<-w.release
+	return len(data), nil
+}
+
+func TestBoundedWriterFailsAStalledWriteAndEveryWriteAfterIt(t *testing.T) {
+	stalled := &stalledWriter{release: make(chan struct{}), writes: make(chan struct{}, 2)}
+	t.Cleanup(func() { close(stalled.release) })
+	out := &boundedWriter{out: stalled, wait: 10 * time.Millisecond}
+
+	for range 2 {
+		if written, err := out.Write([]byte("candidate")); written != 0 || !errors.Is(err, errOutputStalled) {
+			t.Fatalf("Write() = %d, %v; want 0 and the stall", written, err)
+		}
+	}
+	if len(stalled.writes) != 1 {
+		t.Errorf("the stalled output received %d writes, want only the first", len(stalled.writes))
+	}
+
+	var shown bytes.Buffer
+	passing := &boundedWriter{out: &shown, wait: time.Minute}
+	if written, err := passing.Write([]byte("candidate")); written != 9 || err != nil || shown.String() != "candidate" {
+		t.Errorf("Write() = %d, %v with %q; want the write passed through", written, err, shown.String())
+	}
+	failing := &boundedWriter{out: &failingWriter{}, wait: time.Minute}
+	if _, err := failing.Write([]byte("candidate")); err == nil || errors.Is(err, errOutputStalled) {
+		t.Errorf("Write() error = %v, want the output's own error", err)
+	}
+}
+
+func TestRunStudyRejectsAReportTheEvidenceIndexWouldReject(t *testing.T) {
+	commit := report.Proficiency().Commit
+	undisclosed, _ := completeReport(t, commit, true, true)
+	undisclosed.Limitations = []string{"linux_amd64_only", "profile_policy_opinion", "sha1_only"}
+	_, encoded := decodedReport(t, undisclosed)
+	out := outputDirectory(t)
+	terminal, _, shown := reviewer(t, &fakeClock{}, at(0, "start"), at(minute, "accept"))
+	request := studyFor(tacitaPrinting(t, encoded), out, commit)
+	request.accepts = report.CheckProfileStudyReport
+
+	study, _, err := runStudy(t.Context(), terminal, request)
+
+	if study != nil || err == nil || !strings.Contains(err.Error(), "does not disclose") {
+		t.Errorf("runStudy() = %+v, %v; want an error naming the missing limitation", study, err)
+	}
+	if strings.Contains(shown.String(), "\ncandidate ") {
+		t.Errorf("a candidate was presented: %q", shown.String())
+	}
+}
+
 func TestReadAnswer(t *testing.T) {
 	tests := map[string]struct {
 		input string

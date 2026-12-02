@@ -709,6 +709,12 @@ The run is invalid, and the lane is `inconclusive`, if any of these holds:
 - the harness was started again after `start` was entered;
 - the source was not the recorded commit, or the checkout was not clean.
 
+The review result can only record an invalid run as an external interruption,
+so a run invalidated for one of these reasons may still hold an artifact that
+says `pass`. The procedural assessment is therefore recorded separately beside
+the lane outcome, and its `inconclusive` verdict takes precedence over the
+artifact's outcome wherever the lane is cited.
+
 After the run the evidence bundle is kept unchanged. A second agent, also in a
 new context, checks each accepted ratification against the Proficiency tree and
 the rule's text in [`profiles.md`](profiles.md). That check is not part of the
@@ -828,10 +834,11 @@ All five repositories are anonymously available over HTTPS at the frozen
 commits. The qualified reviewer for the adoption studies is `tuxerrante`, the
 owner and maintainer of both adoption repositories before the freeze date; the
 [freeze record](#freeze-record) replaces the reviewer of the profile study.
-Review is limited to areas where the reviewer has direct decision history.
-A passing review shows that this repository's own maintainer recognizes the
-sampled candidates; it is not evidence of agreement among maintainers in
-general.
+In the inferred study, review is limited to areas where the reviewer has direct
+decision history, and a passing review shows that this repository's own
+maintainer recognizes the sampled candidates; it is not evidence of agreement
+among maintainers in general. Neither claim holds for the profile study, whose
+limitation the freeze record states.
 
 The selection deliberately separates tuning from configuration-holdout
 evaluation.

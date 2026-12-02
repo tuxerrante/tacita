@@ -49,8 +49,8 @@ Implemented:
   summary;
 - the reference environment image with Go 1.27.0 and Git 2.55.0, and
   `tacita-harness`, which runs calibration as child processes, records
-  operational sidecars from outside Tacita, applies the selector, and writes
-  the evidence index;
+  operational sidecars from outside Tacita, applies the selector, runs the
+  timed profile adoption study on request, and writes the evidence index;
 - process-boundary exit codes and signal cancellation;
 - in-memory CLI tests;
 - supported Linux/amd64, Git 2.43+, and SHA-1 validation;

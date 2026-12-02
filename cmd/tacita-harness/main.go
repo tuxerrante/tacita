@@ -1,10 +1,10 @@
 // Command tacita-harness runs the frozen calibration in the reference
 // environment and records the experiment evidence: it runs `tacita calibrate`
 // as a child process twice for every development and control repository,
-// measures
-// each run's elapsed time and peak resident memory from outside Tacita, writes
-// the operational sidecars, applies the development selector, and writes the
-// evidence index.
+// measures each run's elapsed time and peak resident memory from outside
+// Tacita, writes the operational sidecars, applies the development selector,
+// and writes the evidence index. With --profile-study it also runs the timed
+// profile adoption study before it writes the index.
 package main
 
 import (
@@ -29,7 +29,8 @@ import (
 
 const (
 	usage = "usage: tacita-harness --tacita <binary> --runner <description> --out <directory> " +
-		"--golang-tools <repository> --kubernetes <repository> --go-starter <repository> --proficiency <repository>"
+		"--golang-tools <repository> --kubernetes <repository> --go-starter <repository> --proficiency <repository> " +
+		"[--profile-study --reviewer-id <id> --reviewer-kind human|automated_agent]"
 
 	// killMargin lets Tacita report its own elapsed-budget failure before the
 	// harness kills it.
@@ -52,16 +53,18 @@ type repositoryRun struct {
 }
 
 func main() {
-	os.Exit(realMain(os.Args[1:], os.Stdout, os.Stderr))
+	os.Exit(realMain(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
 
 // realMain prints the run summary and returns the exit code: 0 when the
 // evidence was recorded, whatever the experiment outcome, and 1 otherwise.
-func realMain(args []string, stdout, stderr io.Writer) int {
+// The profile study reads its answers from stdin and writes its prompts to
+// stdout while it runs.
+func realMain(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	summary, err := run(ctx, args)
+	summary, err := run(ctx, args, console{in: stdin, out: stdout, clock: systemClock{}})
 	if summary != "" {
 		if _, writeErr := io.WriteString(stdout, summary); writeErr != nil {
 			return 1
@@ -74,13 +77,16 @@ func realMain(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func run(ctx context.Context, args []string) (string, error) {
+func run(ctx context.Context, args []string, terminal console) (string, error) {
 	flags := flag.NewFlagSet("tacita-harness", flag.ContinueOnError)
 	var flagOutput bytes.Buffer
 	flags.SetOutput(&flagOutput)
 	tacita := flags.String("tacita", "", "Tacita binary to run")
 	runner := flags.String("runner", "", "description of the reference runner")
 	out := flags.String("out", "", "directory for reports, sidecars, the lock, and the evidence index")
+	profileStudy := flags.Bool("profile-study", false, "run the timed profile adoption study after calibration")
+	reviewerID := flags.String("reviewer-id", "", "identifier of the profile study's reviewer")
+	reviewerKind := flags.String("reviewer-kind", "", "kind of the profile study's reviewer: human or automated_agent")
 	paths := map[string]*string{}
 	for _, repository := range report.CalibrationCorpus() {
 		paths[repository.Name] = flags.String(flagName(repository), "", "repository holding "+repository.Commit)
@@ -101,11 +107,26 @@ func run(ctx context.Context, args []string) (string, error) {
 			plan = append(plan, repositoryRun{repository: repository, path: path, run: number})
 		}
 	}
+	var study *studyRequest
+	switch {
+	case *profileStudy:
+		reviewer := report.Reviewer{ID: *reviewerID, Kind: *reviewerKind}
+		if err := validateReviewer(reviewer); err != nil {
+			return "", fmt.Errorf("%s\n%w", usage, err)
+		}
+		study = &studyRequest{
+			tacita: *tacita, runner: *runner, out: *out, name: studyName,
+			repository: *paths[report.Proficiency().Name], revision: report.Proficiency().Commit,
+			reviewer: reviewer,
+		}
+	case *reviewerID != "" || *reviewerKind != "":
+		return "", errors.New(usage)
+	}
 	if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
 		return "", errUnsupportedPlatform
 	}
 
-	return record(ctx, *tacita, *runner, *out, plan)
+	return record(ctx, *tacita, *runner, *out, plan, terminal, study)
 }
 
 func flagName(repository report.CorpusRepository) string {
@@ -121,9 +142,21 @@ func flagName(repository report.CorpusRepository) string {
 	}
 }
 
-// record runs the plan, writes every artifact into out, and returns a
-// human-readable summary.
-func record(ctx context.Context, tacita string, runner string, out string, plan []repositoryRun) (string, error) {
+// record runs the plan and then the profile study when one is requested,
+// writes every artifact into out, and returns a human-readable summary. The
+// study runs last, so no profile candidate is shown until every calibration
+// artifact is written. A study that records no report leaves the index
+// without profile artifacts; its error is returned after the index is
+// written.
+func record(
+	ctx context.Context,
+	tacita string,
+	runner string,
+	out string,
+	plan []repositoryRun,
+	terminal console,
+	study *studyRequest,
+) (string, error) {
 	if err := os.MkdirAll(out, 0o750); err != nil {
 		return "", fmt.Errorf("creating output directory: %w", err)
 	}
@@ -171,9 +204,16 @@ func record(ctx context.Context, tacita string, runner string, out string, plan 
 		}
 	}
 
+	var studyErr error
+	if study != nil {
+		recorded, studySummary, err := runStudy(ctx, terminal, *study)
+		summary.WriteString(studySummary)
+		input.Profile, studyErr = recorded, err
+	}
+
 	index, err := report.BuildEvidence(input)
 	if err != nil {
-		return summary.String(), err
+		return summary.String(), errors.Join(studyErr, err)
 	}
 	encoded, err := report.EncodeEvidenceIndex(index)
 	if err != nil {
@@ -186,16 +226,19 @@ func record(ctx context.Context, tacita string, runner string, out string, plan 
 	if reason := index.Lanes[0].Reason; reason != nil {
 		fmt.Fprintf(&summary, " (%s)", *reason)
 	}
+	if study != nil {
+		fmt.Fprintf(&summary, "\nprofile lane %s", index.Lanes[1].Outcome)
+		if reason := index.Lanes[1].Reason; reason != nil {
+			fmt.Fprintf(&summary, " (%s)", *reason)
+		}
+	}
 	fmt.Fprintf(&summary, "\nexperiment %s\nevidence %s\n", index.ExperimentOutcome, index.EvidenceDigest)
 
-	return summary.String(), nil
+	return summary.String(), studyErr
 }
 
 // calibrateOnce runs one calibration as a child process and records its
-// report and operational sidecar. The child's own elapsed budget fires first;
-// the harness kills its process group only after a margin, as soon as its
-// output overflows a bound, or as soon as a peak resident set in the group
-// exceeds the frozen memory budget.
+// report and operational sidecar.
 func calibrateOnce(
 	ctx context.Context,
 	tacita string,
@@ -203,26 +246,50 @@ func calibrateOnce(
 	out string,
 	planned repositoryRun,
 ) (report.RunRecord, error) {
+	name := fmt.Sprintf("%s.%d", flagName(planned.repository), planned.run)
+	encoded, operation, err := runTacita(ctx, tacita, runner, out, name,
+		"calibrate", "--revision", planned.repository.Commit, planned.path)
+	if err != nil {
+		return report.RunRecord{}, err
+	}
+
+	return report.RunRecord{Repository: planned.repository, Run: planned.run, Report: encoded, Operation: operation}, nil
+}
+
+// runTacita runs one Tacita command as a child process and writes its report,
+// when it wrote one, its diagnostic output, and its operational sidecar into
+// out under name. It returns the report bytes, nil without a report, and the
+// sidecar. The child's own elapsed budget fires first; the harness kills its
+// process group only after a margin, as soon as its output overflows a bound,
+// or as soon as a peak resident set in the group exceeds the frozen memory
+// budget.
+func runTacita(
+	ctx context.Context,
+	tacita string,
+	runner string,
+	out string,
+	name string,
+	args ...string,
+) ([]byte, report.Operation, error) {
 	ctx, cancel := context.WithTimeout(ctx, report.ElapsedLimit+killMargin)
 	defer cancel()
 
 	stdout := &limitedBuffer{limit: maxStdout, stop: cancel}
 	stderr := &limitedBuffer{limit: maxStderr, stop: cancel}
-	cmd := groupCommand(ctx, tacita, "calibrate", "--revision", planned.repository.Commit, planned.path)
+	cmd := groupCommand(ctx, tacita, args...)
 	cmd.Stdout, cmd.Stderr = stdout, stderr
 
 	start := time.Now()
 	sampled, runErr := runWatchingMemory(cmd, cancel, report.PeakMemoryLimit)
 	elapsed := time.Since(start)
 	if cmd.ProcessState == nil {
-		return report.RunRecord{}, fmt.Errorf("starting %s: %w", tacita, runErr)
+		return nil, report.Operation{}, fmt.Errorf("starting %s: %w", tacita, runErr)
 	}
 	if err := awaitGroup(cmd.Process.Pid); err != nil {
-		return report.RunRecord{}, err
+		return nil, report.Operation{}, err
 	}
 
-	name := fmt.Sprintf("%s.%d", flagName(planned.repository), planned.run)
-	record := report.RunRecord{Repository: planned.repository, Run: planned.run}
+	var encoded []byte
 	fields := report.OperationFields{
 		Schema:            report.OperationSchema,
 		ElapsedDurationNS: elapsed.Nanoseconds(),
@@ -233,32 +300,31 @@ func calibrateOnce(
 	if stderr.Len() > 0 {
 		diagnostic := name + ".stderr.txt"
 		if err := writeFile(out, diagnostic, stderr.Bytes()); err != nil {
-			return report.RunRecord{}, err
+			return nil, report.Operation{}, err
 		}
 		fields.DiagnosticPaths = &[]string{diagnostic}
 	}
 	if runErr == nil && !stdout.overflowed && stdout.Len() > 0 {
-		record.Report = bytes.Clone(stdout.Bytes())
-		digest := report.Digest(record.Report)
+		encoded = bytes.Clone(stdout.Bytes())
+		digest := report.Digest(encoded)
 		fields.ReportDigest = &digest
-		if err := writeFile(out, name+".report.json", record.Report); err != nil {
-			return report.RunRecord{}, err
+		if err := writeFile(out, name+".report.json", encoded); err != nil {
+			return nil, report.Operation{}, err
 		}
 	}
 	operation, err := report.NewOperation(fields)
 	if err != nil {
-		return report.RunRecord{}, err
+		return nil, report.Operation{}, err
 	}
 	sidecar, err := report.EncodeOperation(operation)
 	if err != nil {
-		return report.RunRecord{}, err
+		return nil, report.Operation{}, err
 	}
 	if err := writeFile(out, name+".operation.json", sidecar); err != nil {
-		return report.RunRecord{}, err
+		return nil, report.Operation{}, err
 	}
-	record.Operation = operation
 
-	return record, nil
+	return encoded, operation, nil
 }
 
 // memoryPoll is how often the harness samples the run's peak resident set.

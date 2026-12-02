@@ -956,6 +956,65 @@ run wrote a report, using the sidecars' exit statuses and elapsed-time and
 memory outcomes as the operational verdict, and writes the lock or the selection
 summary and the evidence index.
 
+With `--profile-study --reviewer-id <id> --reviewer-kind human|automated_agent`
+the harness also runs the timed
+[profile adoption study](experiment.md#adoption-timing) on the Proficiency
+repository, after the selection and before the evidence index. The evidence
+index covers every corpus run, so the study is part of a full harness run and
+has no mode of its own. It runs last so that no profile candidate is shown
+until every calibration artifact is written. The reviewer is validated by the
+review result's own rule before anything runs.
+
+The study is a line protocol: prompts and candidates go to stdout, one answer
+per LF-terminated line comes from stdin, and surrounding white space and letter
+case are ignored. An unterminated last line was never entered. A line over 256
+bytes is consumed whole and matches no answer. The harness never echoes an
+answer.
+
+1. The harness asks for `start` and waits outside the clock; any other line
+   asks again. If stdin ends or the run is cancelled first, nothing is
+   generated, the index records the profile lane as `not_run`, and the harness
+   exits `1`.
+2. One monotonic clock starts and is never paused or restarted. The harness
+   runs `tacita profile --revision <commit> --tier go-core --tier
+   spf13-idiomatic` as a child process under the same output bounds, memory
+   watch, and process-group handling as a calibration run, and writes
+   `proficiency.profile.report.json`, `proficiency.profile.operation.json`,
+   and any `proficiency.profile.stderr.txt`. That sidecar measures the child
+   alone and is not an evidence artifact.
+3. A run that writes no report, bytes that do not decode, or a report that is
+   not a `profile` report of the study's commit is an error: the index holds
+   no profile artifact and the harness exits `1` after writing it. A report
+   that is not `complete` is recorded without a review, which fails the lane
+   with `report_not_complete`.
+4. With fewer than three applicable candidates the harness presents none and
+   records `too_few_applicable_candidates`. Otherwise it presents the
+   applicable records one at a time in
+   [presentation order](report-v1.md#-tacitaprofile-review-resultv1), each as
+   `candidate <n> of <total>`, the record's
+   [text rendering](report-v1.md#text-rendering), and a decision prompt. The
+   rendering escapes every value, so repository bytes never reach the terminal
+   unescaped.
+5. `accept` records `accept_at_warn` and `reject` records `reject`, each with
+   the clock reading at which the line was read. Any other line asks again
+   without consuming the candidate, while the clock runs.
+6. The review stops at the third `accept`, when every candidate is decided, or
+   when the 10-minute limit has elapsed, whether the reviewer is silent or
+   answering: an answer read after the limit is not recorded, and no candidate
+   is presented at or after it. The end of stdin, cancellation, and a failed
+   write to stdout stop it as an external interruption.
+7. The harness derives the outcome in the
+   [contract's order](report-v1.md#-tacitaprofile-review-resultv1), writes
+   `proficiency.profile.review-result.json`, and records the report and the
+   review result in the evidence index, whose profile lane takes the result.
+
+The clock and both streams are injected, so the tests drive the review with a
+scripted reviewer and a clock that moves only when an answer is entered.
+
+`make reference-run` keeps the container's stdin open and runs the study when
+`REVIEWER_ID` and `REVIEWER_KIND` are set; one without the other is a usage
+error.
+
 ## Reports
 
 The frozen machine contract is [`report-v1.md`](report-v1.md). JSON is

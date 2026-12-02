@@ -24,7 +24,7 @@ func TestRunRequiresEveryFlag(t *testing.T) {
 		{"--tacita", "t", "--runner", "r", "--out", "o", "--golang-tools", "a", "--kubernetes", "b", "--go-starter", "c"},
 		{"--tacita", "t", "--runner", "r", "--out", "o", "extra"},
 	} {
-		if _, err := run(t.Context(), args); err == nil || !strings.Contains(err.Error(), "usage: tacita-harness") {
+		if _, err := run(t.Context(), args, console{}); err == nil || !strings.Contains(err.Error(), "usage: tacita-harness") {
 			t.Errorf("run(%q) error = %v, want usage", args, err)
 		}
 	}
@@ -182,7 +182,7 @@ func TestHarnessNamesArtifactsByCorpusIdentity(t *testing.T) {
 	}
 
 	var stdout, stderr bytes.Buffer
-	if code := realMain(args, &stdout, &stderr); code != 0 {
+	if code := realMain(args, strings.NewReader(""), &stdout, &stderr); code != 0 {
 		t.Fatalf("realMain() = %d, stderr %q", code, stderr.String())
 	}
 	entries, err := os.ReadDir(out)
@@ -207,7 +207,7 @@ func TestHarnessRefusesANonEmptyOutputDirectory(t *testing.T) {
 	}
 
 	var stdout, stderr bytes.Buffer
-	if code := realMain(harnessArgs("/bin/true", out), &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "not empty") {
+	if code := realMain(harnessArgs("/bin/true", out), strings.NewReader(""), &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "not empty") {
 		t.Errorf("realMain(non-empty out) = %d, stderr %q", code, stderr.String())
 	}
 }
@@ -289,7 +289,7 @@ func TestHarnessRecordsFailedRuns(t *testing.T) {
 	out := filepath.Join(dir, "out")
 
 	var stdout, stderr bytes.Buffer
-	code := realMain(harnessArgs(tacita, out), &stdout, &stderr)
+	code := realMain(harnessArgs(tacita, out), strings.NewReader(""), &stdout, &stderr)
 
 	if code != 0 {
 		t.Fatalf("realMain() = %d, stderr %q", code, stderr.String())
@@ -331,7 +331,7 @@ func TestHarnessRecordsRunsWithoutReports(t *testing.T) {
 	out := filepath.Join(dir, "out")
 
 	var stdout, stderr bytes.Buffer
-	if code := realMain(harnessArgs(tacita, out), &stdout, &stderr); code != 0 {
+	if code := realMain(harnessArgs(tacita, out), strings.NewReader(""), &stdout, &stderr); code != 0 {
 		t.Fatalf("realMain() = %d, stderr %q", code, stderr.String())
 	}
 
@@ -355,7 +355,7 @@ func TestHarnessFailsWhenTacitaCannotStart(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "out")
 
 	var stdout, stderr bytes.Buffer
-	if code := realMain(harnessArgs(filepath.Join(t.TempDir(), "missing"), out), &stdout, &stderr); code != 1 {
+	if code := realMain(harnessArgs(filepath.Join(t.TempDir(), "missing"), out), strings.NewReader(""), &stdout, &stderr); code != 1 {
 		t.Errorf("realMain(missing binary) = %d, want 1", code)
 	}
 }

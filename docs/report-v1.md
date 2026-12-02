@@ -151,7 +151,7 @@ Profile evaluation adds these budget IDs, units, and limits:
 | ID | Unit | Limit |
 | --- | --- | ---: |
 | `profile_go_mod_bytes` | bytes | 1,048,576 |
-| `profile_go_mod_files` | files | 32 |
+| `profile_go_mod_files` | files | 64 |
 | `profile_go_paths` | paths | 100,000 |
 | `profile_helper_elapsed` | nanoseconds | 10,000,000,000 |
 | `profile_helper_stderr` | bytes | 1,048,576 |

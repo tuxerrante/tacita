@@ -150,8 +150,8 @@ func TestBudgets(t *testing.T) {
 		input.ModFiles = modFiles(MaxModFiles)
 
 		_, files, _, err := prepare(input)
-		if err != nil || len(files) != 32 {
-			t.Fatalf("prepare() = %d files, %v, want 32 files", len(files), err)
+		if err != nil || len(files) != 64 {
+			t.Fatalf("prepare() = %d files, %v, want 64 files", len(files), err)
 		}
 	})
 
@@ -164,7 +164,7 @@ func TestBudgets(t *testing.T) {
 		if !errors.Is(err, ErrBudgetExceeded) || !errors.As(err, &budget) {
 			t.Fatalf("Evaluate() error = %v, want a BudgetError", err)
 		}
-		if *budget != (BudgetError{Budget: BudgetModFiles, Observed: 33, Limit: 32}) {
+		if *budget != (BudgetError{Budget: BudgetModFiles, Observed: 65, Limit: 64}) {
 			t.Errorf("budget = %+v", *budget)
 		}
 	})

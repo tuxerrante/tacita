@@ -20,9 +20,11 @@ The initial profile bundle version is `profiles/v1`. Rule identity is
 `<tier>/<rule-id>`. Unknown tiers, rules, parser output, or profile versions are
 typed errors rather than ignored input.
 
-Profile evaluation reads at most 32 `go.mod` files of at most 1 MiB each and
+Profile evaluation reads at most 64 `go.mod` files of at most 1 MiB each and
 100,000 `.go` path entries. Vendor paths and gitlinks follow the architecture
-exclusions. Budget exhaustion makes the profile lane non-passing.
+exclusions. Budget exhaustion makes the profile lane non-passing. The file
+budget keeps the worst case of 64 helper runs, 10 seconds each, inside the
+elapsed-time budget.
 
 A path with a segment that is exactly `testdata` is not profile input. The Go
 command ignores such directories, so a `go.mod` or `.go` file below one is a

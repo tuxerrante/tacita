@@ -11,7 +11,7 @@ import (
 
 const (
 	// MaxModFiles is the frozen cap on go.mod files in one evaluation.
-	MaxModFiles = 32
+	MaxModFiles = 64
 	// MaxModFileBytes is the frozen cap on the size of one go.mod blob.
 	MaxModFileBytes = 1 << 20
 	// MaxGoPaths is the frozen cap on `.go` path entries in one evaluation.

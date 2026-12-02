@@ -81,6 +81,20 @@ threshold, budget, or report field, and it does not apply to inferred mining.
 Evaluated again with the change alone, the Proficiency commit of the study
 yields the same applicability, compliance, and evidence for every rule.
 
+On 2026-12-02, after the Proficiency profile study ran, the profile budget
+`profile_go_mod_files` was raised from 32 to 64 `go.mod` files. The Kubernetes
+corpus repository holds 39 at its frozen commit, 35 of them its published
+staging modules, so the frozen budget made an ordinary multi-module repository
+impossible to profile. Each `go.mod` costs one helper run bounded at 10
+seconds, so 64 files bound the helpers at 640 seconds, inside the 1,200-second
+elapsed budget; the next power of two would not fit. With the new budget the
+Kubernetes commit profiles completely in about 5 seconds with a sampled peak
+of 53 MiB resident. This is a change to a frozen budget made after seeing
+output on a corpus repository, which is a reported limitation of the profile
+lane. It changes no rule, gate threshold, or inferred-lane budget. It changes
+the budget record of every profile report, so the study's profile report,
+which records the limit 32, is not decoded by a later Tacita build.
+
 On 2026-12-02 the reviewer of the Proficiency profile adoption study was
 amended. The protocol named the repository's maintainer, `tuxerrante`, for both
 adoption studies. The profile study is instead reviewed once by an automated

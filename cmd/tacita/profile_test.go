@@ -622,7 +622,7 @@ func TestProfileStopsAtEachInputBudget(t *testing.T) {
 	}{
 		{
 			name: "frozen go.mod file budget", repository: overModFiles, limits: frozenProfileLimits(),
-			code: "budget_profile_go_mod_files", limit: 32, observed: 33,
+			code: "budget_profile_go_mod_files", limit: 64, observed: 65,
 		},
 		{
 			name: "frozen go.mod byte budget", repository: overModBytes, limits: frozenProfileLimits(),
@@ -631,7 +631,7 @@ func TestProfileStopsAtEachInputBudget(t *testing.T) {
 		{
 			name: "injected go.mod file budget", repository: small,
 			limits: limit(func(l *profileLimits) { l.modFiles = 1 }),
-			code:   "budget_profile_go_mod_files", limit: 32,
+			code:   "budget_profile_go_mod_files", limit: 64,
 		},
 		{
 			name: "injected go.mod byte budget", repository: small,
@@ -845,8 +845,8 @@ func TestProfileFailureFor(t *testing.T) {
 		limit    int64
 	}{
 		{
-			name: "go.mod files", err: &profile.BudgetError{Budget: profile.BudgetModFiles, Observed: 33, Limit: 32},
-			code: "budget_profile_go_mod_files", observed: 33, limit: 32,
+			name: "go.mod files", err: &profile.BudgetError{Budget: profile.BudgetModFiles, Observed: 65, Limit: 64},
+			code: "budget_profile_go_mod_files", observed: 65, limit: 64,
 		},
 		{
 			name: "go.mod bytes", err: fmt.Errorf("reading: %w", &profile.BudgetError{Budget: profile.BudgetModFileBytes, Observed: 1<<20 + 7, Limit: 1 << 20, Path: "go.mod"}),

@@ -24,7 +24,7 @@ budgets: 13
   id=operational_sidecar_bytes unit=bytes limit=1048576 observed=(none) outcome=(none)
   id=peak_resident_memory unit=bytes limit=2147483648 observed=(none) outcome=(none)
   id=profile_go_mod_bytes unit=bytes limit=1048576 observed=0 outcome=pass
-  id=profile_go_mod_files unit=files limit=32 observed=33 outcome=fail
+  id=profile_go_mod_files unit=files limit=64 observed=65 outcome=fail
   id=profile_go_paths unit=paths limit=100000 observed=0 outcome=pass
   id=profile_helper_elapsed unit=nanoseconds limit=10000000000 observed=(none) outcome=(none)
   id=profile_helper_stderr unit=bytes limit=1048576 observed=(none) outcome=(none)
@@ -38,6 +38,6 @@ limitations: 1
 failure
   code: budget_profile_go_mod_files
   operation: "profile"
-  observed: 33
-  limit: 32
+  observed: 65
+  limit: 64
   diagnostic_digest: dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

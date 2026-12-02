@@ -95,7 +95,39 @@ are invalid Go. `semantic-import-version` accepts the documented `gopkg.in`
 outside the initial offline diff contract.
 
 A replacement is local when the parsed replacement has an empty version; no
-path-prefix heuristic is used.
+path-prefix heuristic is used. A replacement with a version complies and is
+still recorded as evidence.
+
+`module-topology` proposes the set of module roots and module paths found at
+the evaluated commit as the set to preserve. Evaluated at one commit it
+therefore always complies; it can be contradicted only by a later commit
+compared with the ratified set.
+
+`go-version-floor` compares the `go` directive with `1.25` in the Go
+toolchain's version order:
+
+| `go` directive | Meets the floor |
+| --- | --- |
+| `1.25`, `1.25rc1`, `1.25.0`, `1.26` | yes |
+| `1.24`, `1.24.9`, `1.24rc3` | no |
+| absent, or not a Go version | no |
+
+A release candidate of `1.25` meets the floor because that order places it
+after the language version `1.25`. The `toolchain` directive is not read.
+
+`semantic-import-version` checks the last path segment of a module path only
+when it is `v` followed by digits and dots:
+
+| Module path ends in | Complies |
+| --- | --- |
+| no such segment, as in `/version` or `/v2ray` | yes |
+| `/v2` or higher, without a leading zero | yes |
+| `/v0`, `/v1`, `/v02`, `/v2.0` | no |
+
+A `gopkg.in/` path that ends in `.vN` complies for any decimal `N` without a
+leading zero, `.v0` and `.v1` included. A `gopkg.in/` path without that ending
+is checked like any other path, so `gopkg.in/yaml/v2` complies and
+`gopkg.in/yaml/v1` does not.
 
 ## `spf13-idiomatic`
 

@@ -110,10 +110,12 @@ toolchain's version order:
 | --- | --- |
 | `1.25`, `1.25rc1`, `1.25.0`, `1.26` | yes |
 | `1.24`, `1.24.9`, `1.24rc3` | no |
-| absent, or not a Go version | no |
+| absent | no |
 
 A release candidate of `1.25` meets the floor because that order places it
-after the language version `1.25`. The `toolchain` directive is not read.
+after the language version `1.25`. The `toolchain` directive is not read. A
+`go` directive that is not a Go version never reaches the rule: the helper
+rejects that `go.mod` as malformed.
 
 `semantic-import-version` checks the last path segment of a module path only
 when it is `v` followed by digits and dots:

@@ -25,6 +25,7 @@ The implemented call paths are:
 
 ```text
 main -> realMain -> run -> runCalibrate -> calibrate
+main -> realMain -> run -> runProfile -> profileReport -> profile.Evaluate
 main -> realMain -> run -> runSelect -> report.Select
 ```
 
@@ -33,8 +34,8 @@ main -> realMain -> run -> runSelect -> report.Select
 - `realMain` owns signal cancellation, error rendering, and exit-code mapping:
   `0` for success, `1` for an operational failure, `2` for usage, and `3` for a
   selection that wrote no lock because the development lane fails.
-- `run`, `runCalibrate`, and `runSelect` accept injected `io.Writer` values and
-  return errors.
+- `run`, `runCalibrate`, `runProfile`, and `runSelect` accept injected
+  `io.Writer` values and return errors.
 - a dedicated `flag.FlagSet` per command captures help and parse output so the
   CLI boundary controls where each message is written;
 - `usageError` preserves its cause for `errors.Is` and `errors.As`.
@@ -54,14 +55,62 @@ distinct-pair budgets as transactions arrive, so its pair set cannot outgrow
 them before the miner sees the history. Budget observations count the run's own work. Git
 output budgets are enforced by stopping the child and are recorded unobserved.
 
+`tacita profile --revision <revision> --tier <tier> [--tier <tier>] [--format
+json|text] <repository>` evaluates the enabled
+[profile tiers](profiles.md) at one resolved commit and writes one canonical
+`profile` report to stdout, or its
+[text rendering](report-v1.md#text-rendering) with `--format text`. Profiles
+are opt-in: at least one `--tier` is required, and an unknown or repeated tier
+is a usage error. Unlike `calibrate`, it runs on any supported repository. It
+counts reachable commits and reads the first-parent chain first, because a
+report names both, then streams the
+[commit tree](#commit-tree-and-bounded-blobs) once, keeping the regular-file
+`go.mod` entries and the regular-file paths ending in `.go`. A symbolic link
+with either name is not a file for profile purposes: it is not counted, its
+blob is never read, and its target is never resolved. The listing stops at the
+first entry over a profile input budget, and a `go.mod` over the byte budget is
+refused from the size the listing records, before any blob is read. The
+command then reads each `go.mod` blob, evaluates the tiers, and maps the
+result to one profile record per rule of each enabled tier, carrying the
+evaluation's evidence facts in their order; the report encoder checks that
+order. The run is bounded by the 20-minute elapsed budget.
+
+After the chain is known, a failure with a frozen failure code writes a
+`failed` report carrying it and exits `0`, as `calibrate` does; an earlier
+failure, or one the frozen vocabulary does not name, writes no report and
+exits `1`. Profile failures map as follows:
+
+| Failure | Code |
+| --- | --- |
+| Malformed `go.mod`, or two `go.mod` files declaring one module path | `malformed_profile_input` |
+| No Go executable, another toolchain version, a helper that cannot run or exits unsuccessfully, undocumented helper output | `profile_helper_failure` |
+| More `go.mod` files, a larger `go.mod`, or more `.go` paths than the input budgets allow | that budget's `budget_profile_*` code |
+| A helper stopped at its stdout, stderr, or elapsed-time bound | that bound's `budget_profile_helper_*` code |
+| Cancellation, the elapsed budget, and Git-side failures | the code `calibrate` gives them |
+
+A profile budget failure names the frozen limit, and the observed count when
+the command counted one above it. The helper version query's stdout bound is
+not a frozen budget, so overflowing it is a `profile_helper_failure`. A tree path the evaluation rejects, such as one with
+an empty or relative segment, has no frozen code; its error names the rejected
+field and the reason, never the path.
+
+Every profile report, complete or failed, carries `linux_amd64_only`,
+`profile_policy_opinion`, and `sha1_only`. The history limitations of the
+inferred lane are absent, because the command reads one commit's tree. The
+disclosures [`experiment.md`](experiment.md#freeze-record) requires of the
+experiment's reports and of adoption reports are added exactly when the
+resolved commit is the frozen commit of the profile adoption study, which the
+command recognizes by object ID alone; no flag selects them and no other run
+claims them.
+
 `tacita select` reads two runs' reports for each corpus repository, in corpus
 order, each within the report byte budget, and selects only on `linux/amd64`.
 `--operational-failure <repository>` records a repository whose run the harness
 reports as failed or over its elapsed-time or memory budget. It writes the canonical
 lock, or a sorted summary of lane failures and rejections and exits `3`.
 
-These commands are the experiment's calibration surface, not the product's
-command contract.
+These commands are the experiment's surface, not the product's command
+contract.
 
 The [product brief](product.md#product-loop) owns the future workflow,
 ratification semantics, and enforcement policy. If the experiment succeeds,

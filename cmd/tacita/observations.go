@@ -12,6 +12,10 @@ const (
 	outcomeFail = "fail"
 )
 
+// budgetReportRows is the ID of the report row budget, which every repository
+// run observes.
+const budgetReportRows = "report_rows"
+
 // observations counts the deterministic work a calibration run performed, for
 // the report's budget records.
 type observations struct {
@@ -102,10 +106,16 @@ func (o *observations) budgets(events int, rows int) []report.Budget {
 		"event_paths":         int64(o.eventPaths),
 		"first_parent_events": int64(events),
 		"pair_observations":   o.pairObservations,
-		"report_rows":         int64(rows),
+		budgetReportRows:      int64(rows),
 	}
 
-	specs := report.FrozenBudgets()
+	return budgetRecords(report.FrozenBudgets(), observed)
+}
+
+// budgetRecords renders one budget record per spec. A counted budget takes its
+// observation from observed and passes when that is within the limit; an
+// unobserved one carries null.
+func budgetRecords(specs []report.BudgetSpec, observed map[string]int64) []report.Budget {
 	records := make([]report.Budget, len(specs))
 	for index, spec := range specs {
 		records[index] = report.Budget{ID: spec.ID, Unit: spec.Unit, Limit: spec.Limit}

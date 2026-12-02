@@ -70,16 +70,10 @@ func calibrate(ctx context.Context, path string, revision string, lookup corpusL
 	}
 	tool.GitVersion = repository.GitVersion()
 
-	reachable, err := repository.ReachableCommits(ctx, commit)
+	record, events, err := describeRepository(ctx, repository, commit)
 	if err != nil {
-		return nil, fmt.Errorf("counting reachable commits: %w", err)
+		return nil, err
 	}
-	events, err := repository.FirstParentEvents(ctx, commit)
-	if err != nil {
-		return nil, fmt.Errorf("listing integration events: %w", err)
-	}
-	record := repositoryRecord(events)
-	record.ReachableCommits = reachable
 
 	built, err := buildCalibration(ctx, repository, events, commit, role, tool, record)
 	if err != nil {
@@ -102,13 +96,27 @@ func failedReport(err error, tool report.Tool, record report.Repository) ([]byte
 		return nil, err
 	}
 
+	return encodeFailed("calibration", failure, tool, record, nil)
+}
+
+// encodeFailed encodes the failed report of one kind: the header records and
+// the failure, with the limitations the kind discloses on a failed run and
+// every other section empty.
+func encodeFailed(
+	kind string,
+	failure report.Failure,
+	tool report.Tool,
+	record report.Repository,
+	limitations []string,
+) ([]byte, error) {
 	return report.Encode(report.Report{
-		Schema:     report.ReportSchema,
-		Kind:       "calibration",
-		Status:     "failed",
-		Tool:       tool,
-		Repository: record,
-		Failure:    &failure,
+		Schema:      report.ReportSchema,
+		Kind:        kind,
+		Status:      "failed",
+		Tool:        tool,
+		Repository:  record,
+		Limitations: limitations,
+		Failure:     &failure,
 	})
 }
 
@@ -203,12 +211,33 @@ func buildCalibration(
 // must surface as the failure code rather than as an invalid complete report.
 func checkRows(rows int) error {
 	for _, spec := range report.FrozenBudgets() {
-		if spec.ID == "report_rows" && int64(rows) > spec.Limit {
+		if spec.ID == budgetReportRows && int64(rows) > spec.Limit {
 			return &report.LimitError{Code: "budget_report_rows", Observed: int64(rows), Limit: spec.Limit}
 		}
 	}
 
 	return nil
+}
+
+// describeRepository counts the commits reachable from commit and reads its
+// first-parent chain, the two things every report's repository record names.
+func describeRepository(
+	ctx context.Context,
+	repository *gitlog.Repository,
+	commit string,
+) (report.Repository, []gitlog.Event, error) {
+	reachable, err := repository.ReachableCommits(ctx, commit)
+	if err != nil {
+		return report.Repository{}, nil, fmt.Errorf("counting reachable commits: %w", err)
+	}
+	events, err := repository.FirstParentEvents(ctx, commit)
+	if err != nil {
+		return report.Repository{}, nil, fmt.Errorf("listing integration events: %w", err)
+	}
+	record := repositoryRecord(events)
+	record.ReachableCommits = reachable
+
+	return record, events, nil
 }
 
 // repositoryRecord describes the chain; the reachable count is filled in once

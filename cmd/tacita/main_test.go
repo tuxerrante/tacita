@@ -26,12 +26,22 @@ func TestRunUsage(t *testing.T) {
 		{name: "root help", args: []string{"--help"}, want: rootUsage},
 		{name: "calibrate help", args: []string{"calibrate", "--help"}, want: calibrateUsage},
 		{name: "select help", args: []string{"select", "--help"}, want: "usage: tacita select"},
+		{name: "profile help", args: []string{"profile", "--help"}, want: profileUsage},
+		{name: "profile help lists the tier flag", args: []string{"profile", "-h"}, want: "-tier value"},
 		{name: "missing command", wantUsage: true},
 		{name: "unknown command", args: []string{"backtest", "."}, wantUsage: true},
 		{name: "calibrate without revision", args: []string{"calibrate", "."}, wantUsage: true},
 		{name: "calibrate without repository", args: []string{"calibrate", "--revision", "HEAD"}, wantUsage: true},
 		{name: "calibrate with two repositories", args: []string{"calibrate", "--revision", "HEAD", ".", "."}, wantUsage: true},
 		{name: "calibrate unknown flag", args: []string{"calibrate", "--unknown"}, wantUsage: true},
+		{name: "profile without revision", args: []string{"profile", "--tier", "go-core", "."}, wantUsage: true},
+		{name: "profile without tier", args: []string{"profile", "--revision", "HEAD", "."}, wantUsage: true},
+		{name: "profile without repository", args: []string{"profile", "--revision", "HEAD", "--tier", "go-core"}, wantUsage: true},
+		{name: "profile with two repositories", args: []string{"profile", "--revision", "HEAD", "--tier", "go-core", ".", "."}, wantUsage: true},
+		{name: "profile unknown tier", args: []string{"profile", "--revision", "HEAD", "--tier", "go-extra", "."}, wantUsage: true},
+		{name: "profile repeated tier", args: []string{"profile", "--revision", "HEAD", "--tier", "go-core", "--tier", "go-core", "."}, wantUsage: true},
+		{name: "profile unknown format", args: []string{"profile", "--revision", "HEAD", "--tier", "go-core", "--format", "yaml", "."}, wantUsage: true},
+		{name: "profile unknown flag", args: []string{"profile", "--unknown"}, wantUsage: true},
 		{name: "select with seven reports", args: []string{"select", "a", "b", "c", "d", "e", "f", "g"}, wantUsage: true},
 		{name: "select unknown repository", args: []string{"select", "--operational-failure", "tuxerrante/kapparmor"}, wantUsage: true},
 	}
@@ -58,7 +68,7 @@ func TestRunUsage(t *testing.T) {
 }
 
 func TestRunHelpWriteErrors(t *testing.T) {
-	for _, args := range [][]string{{"--help"}, {"calibrate", "--help"}, {"select", "--help"}} {
+	for _, args := range [][]string{{"--help"}, {"calibrate", "--help"}, {"profile", "--help"}, {"select", "--help"}} {
 		if err := run(t.Context(), args, errorWriter{}); !errors.Is(err, errWrite) {
 			t.Errorf("run(%q) error = %v, want errWrite", args, err)
 		}
@@ -71,6 +81,7 @@ func TestRunCanceled(t *testing.T) {
 
 	for _, args := range [][]string{
 		{"calibrate", "--revision", "HEAD", "."},
+		{"profile", "--revision", "HEAD", "--tier", "go-core", "."},
 		{"select", "a", "b", "c", "d", "e", "f", "g", "h"},
 	} {
 		if err := run(ctx, args, io.Discard); !errors.Is(err, context.Canceled) {

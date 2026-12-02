@@ -64,6 +64,8 @@ func TestEvaluateRejectsPathsOutsideTheInputContract(t *testing.T) {
 		{"vendor segment", "vendor/x/y.go"},
 		{"nested vendor segment", "tools/vendor/x/y.go"},
 		{"vendor file name", "a/vendor"},
+		{"testdata segment", "testdata/src/a/a.go"},
+		{"nested testdata segment", "internal/lint/testdata/a.go"},
 		{"not a .go path", "a/b.txt"},
 		{"directory-shaped", "a/b.go/"},
 	}
@@ -88,6 +90,7 @@ func TestEvaluateRejectsPathsOutsideTheInputContract(t *testing.T) {
 		{"other file name", "a/go.sum"},
 		{"suffix only", "a/x-go.mod"},
 		{"vendor segment", "vendor/example.com/x/go.mod"},
+		{"testdata segment", "lint/testdata/mod/go.mod"},
 		{"parent segment", "a/../go.mod"},
 		{"trailing separator", "go.mod/"},
 	}

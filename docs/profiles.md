@@ -24,6 +24,14 @@ Profile evaluation reads at most 32 `go.mod` files of at most 1 MiB each and
 100,000 `.go` path entries. Vendor paths and gitlinks follow the architecture
 exclusions. Budget exhaustion makes the profile lane non-passing.
 
+A path with a segment that is exactly `testdata` is not profile input. The Go
+command ignores such directories, so a `go.mod` or `.go` file below one is a
+fixture, not a module or a package of the repository: it is not read, is not
+counted against a budget, and yields no module root or package directory. The
+comparison is byte exact, so `mytestdata` and `Testdata` are ordinary names.
+This exclusion applies to profile evaluation only; inferred mining keeps the
+architecture exclusions unchanged.
+
 ## Go metadata parser
 
 The `go-core` tier requires the frozen Go 1.27.0 toolchain as an optional
@@ -140,8 +148,8 @@ Provenance:
 - source commit: `e67851cfcca008592c7c4965b8220c7cb37e2f1c`;
 - profile version: `spf13-idiomatic/v1`.
 
-A Go package directory is a non-vendor directory containing at least one
-non-test `.go` path at the resolved commit. Its nearest module root is the
+A Go package directory is a directory outside `vendor` and `testdata`
+containing at least one non-test `.go` path at the resolved commit. Its nearest module root is the
 longest path-prefix module root. Tacita does not parse build tags or Go source
 contents for these rules.
 

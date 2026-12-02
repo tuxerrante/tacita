@@ -277,7 +277,8 @@ type profileInput struct {
 // whose name ends in `.go`, is neither a go.mod file nor a `.go` path: its
 // blob holds a link target instead of file contents, and the target is never
 // resolved, so the link is not counted against a budget and its blob is never
-// read. Vendor paths and gitlinks never reach the visitor.
+// read. Vendor paths and gitlinks never reach the visitor, and a path below a
+// `testdata` directory is skipped the same way: uncounted and unread.
 //
 // The listing stops at the first entry that exceeds a budget, so a run over
 // budget costs the entries up to the breach. A go.mod larger than the byte
@@ -294,7 +295,7 @@ func readProfileInput(
 		modules []gitlog.TreeEntry
 	)
 	_, err := repository.EachTreeEntry(ctx, commit, func(entry gitlog.TreeEntry) error {
-		if entry.Kind != gitlog.RegularFileEntry {
+		if entry.Kind != gitlog.RegularFileEntry || profile.ExcludedPath(entry.Path) {
 			return nil
 		}
 		switch {

@@ -70,6 +70,17 @@ outcome. It does change the bytes of every profile report: the study's profile
 report was written before the field existed, so a later Tacita build does not
 decode it, and its digest stays tied to the recorded binary.
 
+On 2026-12-02, after the Proficiency profile study ran, profile evaluation
+stopped reading paths below a `testdata` directory, as
+[`profiles.md`](profiles.md#common-behavior) now states. On `golang/tools`, 292
+of 406 `max-package-depth` exceptions and the only `go-version-floor`
+exception were test fixtures, which the Go command itself ignores. This is a
+change to profile input made after seeing output on corpus repositories, which
+is a reported limitation of the profile lane. It changes no rule text, numeric
+threshold, budget, or report field, and it does not apply to inferred mining.
+Evaluated again with the change alone, the Proficiency commit of the study
+yields the same applicability, compliance, and evidence for every rule.
+
 On 2026-12-02 the reviewer of the Proficiency profile adoption study was
 amended. The protocol named the repository's maintainer, `tuxerrante`, for both
 adoption studies. The profile study is instead reviewed once by an automated

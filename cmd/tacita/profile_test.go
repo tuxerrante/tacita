@@ -593,9 +593,9 @@ func TestProfileClassifiesHelperFailures(t *testing.T) {
 	})
 }
 
-func TestProfileStopsAtEachInputBudget(t *testing.T) {
+func TestProfileFailsAtEachInputBudget(t *testing.T) {
 	var manyModules []treeFile
-	for index := range profile.MaxModFiles + 1 {
+	for index := range profile.MaxModFiles + 3 {
 		manyModules = append(manyModules, file(fmt.Sprintf("m%02d/go.mod", index), "not parsed\n"))
 	}
 	overModFiles, _ := newTree(t, manyModules...)
@@ -622,7 +622,7 @@ func TestProfileStopsAtEachInputBudget(t *testing.T) {
 	}{
 		{
 			name: "frozen go.mod file budget", repository: overModFiles, limits: frozenProfileLimits(),
-			code: "budget_profile_go_mod_files", limit: 64, observed: 65,
+			code: "budget_profile_go_mod_files", limit: 64, observed: 67,
 		},
 		{
 			name: "frozen go.mod byte budget", repository: overModBytes, limits: frozenProfileLimits(),
@@ -675,6 +675,75 @@ func TestProfileStopsAtEachInputBudget(t *testing.T) {
 			t.Errorf("observed = %v, want 2 files, 6 bytes, and 3 paths", observed)
 		}
 	})
+}
+
+// TestReadProfileInputCountsTheWholeTree pins that an exceeded input budget
+// reports what the commit holds and not where reading would have stopped, and
+// which budget a commit over several of them names.
+func TestReadProfileInputCountsTheWholeTree(t *testing.T) {
+	path, commit := newTree(t,
+		file("a/go.mod", "12345\n"), file("b/go.mod", "1\n"), file("c/go.mod", "123456789\n"),
+		file("a.go", "package a\n"), file("b.go", "package a\n"), file("c.go", "package a\n"),
+		file("d.go", "package a\n"), file("testdata/e.go", "package a\n"),
+	)
+	repository, err := gitlog.Open(t.Context(), path)
+	if err != nil {
+		t.Fatalf("Open() error = %v", err)
+	}
+
+	tests := []struct {
+		name   string
+		limits profileLimits
+		want   profile.BudgetError
+	}{
+		{
+			name:   "go.mod files",
+			limits: profileLimits{modFiles: 1, modFileBytes: 100, goPaths: 100},
+			want:   profile.BudgetError{Budget: profile.BudgetModFiles, Observed: 3, Limit: 1},
+		},
+		{
+			name:   "largest go.mod",
+			limits: profileLimits{modFiles: 100, modFileBytes: 5, goPaths: 100},
+			want:   profile.BudgetError{Budget: profile.BudgetModFileBytes, Observed: 10, Limit: 5},
+		},
+		{
+			name:   ".go paths",
+			limits: profileLimits{modFiles: 100, modFileBytes: 100, goPaths: 1},
+			want:   profile.BudgetError{Budget: profile.BudgetGoPaths, Observed: 4, Limit: 1},
+		},
+		{
+			name:   "every budget names go.mod files",
+			limits: profileLimits{modFiles: 2, modFileBytes: 5, goPaths: 1},
+			want:   profile.BudgetError{Budget: profile.BudgetModFiles, Observed: 3, Limit: 2},
+		},
+		{
+			name:   "bytes before paths",
+			limits: profileLimits{modFiles: 3, modFileBytes: 9, goPaths: 1},
+			want:   profile.BudgetError{Budget: profile.BudgetModFileBytes, Observed: 10, Limit: 9},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := readProfileInput(t.Context(), repository, commit, tt.limits)
+
+			var budget *profile.BudgetError
+			if !errors.As(err, &budget) {
+				t.Fatalf("readProfileInput() error = %v, want a BudgetError", err)
+			}
+			if *budget != tt.want {
+				t.Errorf("budget = %+v, want %+v", *budget, tt.want)
+			}
+		})
+	}
+
+	input, err := readProfileInput(t.Context(), repository, commit, profileLimits{modFiles: 3, modFileBytes: 10, goPaths: 4})
+	if err != nil {
+		t.Fatalf("readProfileInput() at the limits error = %v", err)
+	}
+	if len(input.modFiles) != 3 || len(input.goPaths) != 4 || input.largestModFile != 10 {
+		t.Errorf("input = %d go.mod, %d .go paths, largest %d, want 3, 4, and 10",
+			len(input.modFiles), len(input.goPaths), input.largestModFile)
+	}
 }
 
 // wantDeterministicFormats runs the command twice in each format and requires

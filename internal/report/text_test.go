@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	stdflag "flag"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -156,6 +157,7 @@ func TestRenderProfileTextRecords(t *testing.T) {
 		"  not_applicable_reason: (none)\n" +
 		"  current_tree: exceptions\n" +
 		"  checked: 2 go_mod_files\n" +
+		"  exceptions: 1\n" +
 		"  evidence: 2\n" +
 		"    fact: module_root=\".\" go_directive=\"1.27\"\n" +
 		"    exception: module_root=\"tools\" go_directive=\"1.21\"\n"
@@ -176,6 +178,7 @@ func TestRenderProfileTextRecords(t *testing.T) {
 		"  not_applicable_reason: (none)\n" +
 		"  current_tree: complies\n" +
 		"  checked: 2 package_directories\n" +
+		"  exceptions: 0\n" +
 		"  evidence: 0\n"
 	if got := renderedProfile(t, record("domain-over-layers")); got != compliant {
 		t.Errorf("compliant record =\n%s\nwant\n%s", got, compliant)
@@ -197,6 +200,7 @@ func TestRenderProfileTextRecords(t *testing.T) {
 		"  not_applicable_reason: profile_not_applicable\n" +
 		"  current_tree: (none)\n" +
 		"  checked: (none)\n" +
+		"  exceptions: 0\n" +
 		"  evidence: 0\n"
 	if got := renderedProfile(t, sparse.Profiles[1]); got != notApplicable {
 		t.Errorf("not applicable record =\n%s\nwant\n%s", got, notApplicable)
@@ -225,6 +229,57 @@ func TestRenderProfileTextRendersEveryEvidenceField(t *testing.T) {
 		"requirement.path=\"example.com/y\" requirement.version=\"v2.1.0\"\n"
 	if got := renderedProfile(t, record); !strings.HasSuffix(got, "  evidence: 2\n"+want) {
 		t.Errorf("record =\n%s\nwant evidence lines\n%s", got, want)
+	}
+}
+
+// TestRenderProfileTextBoundsLongEvidence pins the presentation of a record
+// holding more facts than text renders: the counts stay exact, exceptions come
+// before compliant facts, each group keeps canonical order, and the line that
+// ends the list says how many of each were left out.
+func TestRenderProfileTextBoundsLongEvidence(t *testing.T) {
+	record := func(facts int, violates func(index int) bool) Profile {
+		built := profileRecord("spf13-idiomatic", "max-package-depth")
+		for index := range facts {
+			built.Evidence = append(built.Evidence, ProfileEvidence{
+				Directory: bytesOf(fmt.Sprintf("d%02d", index)),
+				Violation: violates(index),
+			})
+			if violates(index) {
+				built.Complies = flag(false)
+			}
+		}
+		return built
+	}
+	rows := func(text string) []string {
+		_, list, _ := strings.Cut(text, "  evidence: ")
+		return strings.Split(strings.TrimSuffix(list, "\n"), "\n")[1:]
+	}
+
+	atTheBound := renderedProfile(t, record(maxRenderedFacts, func(int) bool { return true }))
+	if got := rows(atTheBound); len(got) != maxRenderedFacts || strings.Contains(atTheBound, "not_rendered") {
+		t.Errorf("a list at the bound renders %d rows, want all %d and no omission line:\n%s",
+			len(got), maxRenderedFacts, atTheBound)
+	}
+
+	// Two exceptions sit at the end of the canonical order, behind 23 facts.
+	lateExceptions := renderedProfile(t, record(25, func(index int) bool { return index >= 23 }))
+	got := rows(lateExceptions)
+	want := []string{`    exception: directory="d23"`, `    exception: directory="d24"`, `    fact: directory="d00"`}
+	if len(got) != maxRenderedFacts+1 || !slices.Equal(got[:3], want) ||
+		got[maxRenderedFacts-1] != `    fact: directory="d17"` ||
+		got[maxRenderedFacts] != "    not_rendered: exceptions=0 facts=5" {
+		t.Errorf("late exceptions render as\n%s", strings.Join(got, "\n"))
+	}
+	if !strings.Contains(lateExceptions, "  exceptions: 2\n  evidence: 25\n") {
+		t.Errorf("counts are not exact:\n%s", lateExceptions)
+	}
+
+	manyExceptions := renderedProfile(t, record(30, func(index int) bool { return index < 27 }))
+	got = rows(manyExceptions)
+	if len(got) != maxRenderedFacts+1 || got[0] != `    exception: directory="d00"` ||
+		got[maxRenderedFacts-1] != `    exception: directory="d19"` ||
+		got[maxRenderedFacts] != "    not_rendered: exceptions=7 facts=3" {
+		t.Errorf("many exceptions render as\n%s", strings.Join(got, "\n"))
 	}
 }
 
@@ -579,9 +634,9 @@ func FuzzRenderText(f *testing.F) {
 				t.Fatalf("line %q decodes to %q, want %q", lines[line], back, want)
 			}
 		}
-		_, fact, _ := strings.Cut(lines[14], "module_root=")
+		_, fact, _ := strings.Cut(lines[15], "module_root=")
 		if back := unquote(t, leadingQuoted(t, fact)); back != first {
-			t.Fatalf("evidence line %q decodes its module root to %q, want %q", lines[14], back, first)
+			t.Fatalf("evidence line %q decodes its module root to %q, want %q", lines[15], back, first)
 		}
 	})
 }

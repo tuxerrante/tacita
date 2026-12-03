@@ -835,6 +835,8 @@ profile
   applicable: true
   not_applicable_reason: (none)
   current_tree: exceptions
+  checked: 2 go_mod_files
+  exceptions: 1
   evidence: 2
     fact: module_root="." go_directive="1.27"
     exception: module_root="tools" go_directive="1.21"
@@ -843,10 +845,22 @@ profile
 A profile record proposes an expectation for a maintainer to ratify, so text
 presents a tree that does not meet it as holding exceptions to the proposal,
 not as a failure. `current_tree` renders the `complies` field: `complies` for
-`true`, `exceptions` for `false`, and `(none)` for `null`. `evidence` holds the
-number of facts. Each fact is one line, labelled `exception` when its
-`violation` field is set and `fact` otherwise, holding only the fields the fact
-carries. A single profile record renders alone as
+`true`, `exceptions` for `false`, and `(none)` for `null`. `exceptions` holds
+the number of facts whose `violation` field is set and `evidence` the number of
+facts; both are exact whatever text renders below them. Each fact is one line,
+labelled `exception` when its `violation` field is set and `fact` otherwise,
+holding only the fields the fact carries.
+
+A record holding at most 20 facts renders them all in canonical order. A
+longer list renders 20 facts, the exceptions first and then the other facts,
+each group in canonical order, and ends with one line that counts what text
+left out:
+
+```text
+    not_rendered: exceptions=386 facts=0
+```
+
+The canonical JSON holds every fact. A single profile record renders alone as
 exactly these lines, without the preceding empty line.
 
 Sections that grow with the configuration grid are bounded, and the canonical

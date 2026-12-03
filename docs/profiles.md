@@ -179,9 +179,17 @@ counted when it is the first segment below that root, so `internal/store/sql`
 has depth 2 and `store/internal/sql` has depth 3. A directory deeper than 2 is
 recorded with its counted depth.
 
-The depth, directory-name, and module-prefix parameters are Tacita-authored
-operationalizations of the pinned source's broader guidance. They are not
-literal identifiers supplied by the upstream document.
+The two directory-name lists are the pinned source's own: it names
+`service/`, `repository/`, `controller/`, and `domain/` as the layer packages
+to reject, and `utils/`, `helpers/`, and `common/` as the packages not to
+create. Matching is byte exact against a directory's basename, so `util`,
+`commons`, and `services` are not matched. The lists are not extended to such
+variants, because a profile rule must not claim more than its declared source
+says.
+
+The depth and module-prefix parameters are Tacita-authored operationalizations
+of the pinned source's broader guidance. They are not literal identifiers
+supplied by the upstream document.
 
 The earlier provisional `no-root-pkg` rule is removed: the pinned source
 explicitly recommends a single root package as the default for simple

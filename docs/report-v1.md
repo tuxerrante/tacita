@@ -332,7 +332,11 @@ code:
 | `profile_helper_stdout` | `budget_profile_helper_stdout` |
 
 Such a failure sets `limit` to the frozen limit and `observed` either to `null`
-or to a count above it.
+or to a count above it. For the three input budgets that count is what the
+resolved commit holds, not where reading stopped: every `go.mod` file, the
+size of the largest `go.mod`, or every `.go` path entry. A commit over several
+input budgets fails with the first of `profile_go_mod_files`,
+`profile_go_mod_bytes`, and `profile_go_paths`.
 
 Each preregistered check contains `id`, antecedent and consequent byte
 identities, raw opportunity, raw support, weighted confidence, weighted lift,

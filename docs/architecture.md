@@ -67,9 +67,11 @@ report names both, then streams the
 [commit tree](#commit-tree-and-bounded-blobs) once, keeping the regular-file
 `go.mod` entries and the regular-file paths ending in `.go`. A symbolic link
 with either name is not a file for profile purposes: it is not counted, its
-blob is never read, and its target is never resolved. The listing stops at the
-first entry over a profile input budget, and a `go.mod` over the byte budget is
-refused from the size the listing records, before any blob is read. The
+blob is never read, and its target is never resolved. The listing runs to
+its end even over a profile input budget, counting entries past the budget
+without keeping them, so that the failure reports what the commit holds. A
+`go.mod` over the byte budget is refused from the size the listing records,
+and no blob is read once any input budget is exceeded. The
 command then reads each `go.mod` blob, evaluates the tiers, and maps the
 result to one profile record per rule of each enabled tier, carrying the
 evaluation's evidence facts in their order; the report encoder checks that

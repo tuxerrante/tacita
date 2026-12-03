@@ -77,7 +77,7 @@ func checkGolden(t *testing.T, name string, got string) {
 func failedProfileReport() Report {
 	report := failedReport()
 	report.Kind = kindProfile
-	limit, observed, outcome := int64(32), int64(33), outcomeFail
+	limit, observed, outcome := int64(64), int64(65), outcomeFail
 	digest := strings.Repeat("d", 64)
 	report.Failure = &Failure{
 		Code: "budget_profile_go_mod_files", Operation: "profile",

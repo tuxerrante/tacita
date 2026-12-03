@@ -185,7 +185,7 @@ func TestProfileReportEncodesCanonically(t *testing.T) {
 			`","reachable_commits":4,"first_parent_events":3,"single_parent_events":1,"merge_result_events":1},` +
 			`"configurations":[],"budgets":[{"id":"elapsed_time","unit":"nanoseconds","limit":1200000000000,"observed":null,"outcome":null},`,
 		"profile budgets": `{"id":"profile_go_mod_bytes","unit":"bytes","limit":1048576,"observed":0,"outcome":"pass"},` +
-			`{"id":"profile_go_mod_files","unit":"files","limit":32,"observed":0,"outcome":"pass"},` +
+			`{"id":"profile_go_mod_files","unit":"files","limit":64,"observed":0,"outcome":"pass"},` +
 			`{"id":"profile_go_paths","unit":"paths","limit":100000,"observed":0,"outcome":"pass"},` +
 			`{"id":"profile_helper_elapsed","unit":"nanoseconds","limit":10000000000,"observed":null,"outcome":null},` +
 			`{"id":"profile_helper_stderr","unit":"bytes","limit":1048576,"observed":null,"outcome":null},` +
@@ -406,7 +406,7 @@ func TestEncodeRejectsProfileContractViolations(t *testing.T) {
 		},
 		"profile budget limit": func(r *Report) {
 			index := slices.IndexFunc(r.Budgets, func(b Budget) bool { return b.ID == "profile_go_mod_files" })
-			r.Budgets[index].Limit = 64
+			r.Budgets[index].Limit = 32
 		},
 		"profile budget unit": func(r *Report) {
 			index := slices.IndexFunc(r.Budgets, func(b Budget) bool { return b.ID == "profile_go_paths" })
@@ -419,7 +419,7 @@ func TestEncodeRejectsProfileContractViolations(t *testing.T) {
 		},
 		"complete report over a profile budget": func(r *Report) {
 			index := slices.IndexFunc(r.Budgets, func(b Budget) bool { return b.ID == "profile_go_mod_files" })
-			observed, outcome := int64(33), outcomeFail
+			observed, outcome := int64(65), outcomeFail
 			r.Budgets[index].Observed, r.Budgets[index].Outcome = &observed, &outcome
 		},
 		"missing gate":          func(r *Report) { r.Gates = nil },
@@ -510,7 +510,7 @@ func TestFailedProfileReports(t *testing.T) {
 		"malformed input":    {Code: "malformed_profile_input", Operation: "profile"},
 		"helper failure":     {Code: "profile_helper_failure", Operation: "profile"},
 		"cancelled":          {Code: "cancelled", Operation: "profile"},
-		"too many go.mod":    {Code: "budget_profile_go_mod_files", Operation: "profile", Observed: limit(33), Limit: limit(32)},
+		"too many go.mod":    {Code: "budget_profile_go_mod_files", Operation: "profile", Observed: limit(65), Limit: limit(64)},
 		"oversized go.mod":   {Code: "budget_profile_go_mod_bytes", Operation: "profile", Observed: limit(1<<20 + 1), Limit: limit(1 << 20)},
 		"too many .go paths": {Code: "budget_profile_go_paths", Operation: "profile", Observed: limit(100_001), Limit: limit(100_000)},
 		"helper stdout":      {Code: "budget_profile_helper_stdout", Operation: "profile", Limit: limit(16 << 20)},
@@ -534,7 +534,7 @@ func TestFailedProfileReports(t *testing.T) {
 	}
 
 	rejected := map[string]Failure{
-		"budget failure without its limit": {Code: "budget_profile_go_mod_files", Operation: "profile", Observed: limit(33)},
+		"budget failure without its limit": {Code: "budget_profile_go_mod_files", Operation: "profile", Observed: limit(65)},
 		"budget failure with another limit": {
 			Code: "budget_profile_go_paths", Operation: "profile", Observed: limit(100_001), Limit: limit(200_000),
 		},
@@ -552,7 +552,7 @@ func TestFailedProfileReports(t *testing.T) {
 	exhausted := failed(accepted["too many go.mod"])
 	exhausted.Budgets = profileBudgetRecords()
 	index := slices.IndexFunc(exhausted.Budgets, func(b Budget) bool { return b.ID == "profile_go_mod_files" })
-	observed, outcome := int64(33), outcomeFail
+	observed, outcome := int64(65), outcomeFail
 	exhausted.Budgets[index].Observed, exhausted.Budgets[index].Outcome = &observed, &outcome
 	if _, err := Encode(exhausted); err != nil {
 		t.Errorf("Encode(failed report recording the exhausted budget) error = %v", err)
@@ -782,7 +782,7 @@ func FuzzDecodeProfileReport(f *testing.F) {
 	}
 	failed := failedReport()
 	failed.Kind = kindProfile
-	limit, observed := int64(32), int64(33)
+	limit, observed := int64(64), int64(65)
 	failed.Failure = &Failure{Code: "budget_profile_go_mod_files", Operation: "profile", Observed: &observed, Limit: &limit}
 	failedBytes, err := Encode(failed)
 	if err != nil {
@@ -810,13 +810,13 @@ func FuzzDecodeProfileReport(f *testing.F) {
 		strings.Replace(text, `"value":"8.000000"`, `"value":"7.000000"`, 1),
 		strings.Replace(text, `"threshold":"3.000000"`, `"threshold":"2.000000"`, 1),
 		strings.Replace(text, `"go_helper_version":"go1.27.0"`, `"go_helper_version":null`, 1),
-		strings.Replace(text, `"id":"profile_go_mod_files","unit":"files","limit":32`, `"id":"profile_go_mod_files","unit":"files","limit":64`, 1),
+		strings.Replace(text, `"id":"profile_go_mod_files","unit":"files","limit":64`, `"id":"profile_go_mod_files","unit":"files","limit":32`, 1),
 		strings.Replace(text, `"configurations":[]`, `"configurations":[{}]`, 1),
 		strings.Replace(sparseText, `"not_applicable_reason":"profile_not_applicable"`, `"not_applicable_reason":"no_go_mod"`, 1),
 		strings.Replace(sparseText, `"applicable":false`, `"applicable":true`, 1),
 		strings.Replace(sparseText, `"outcome":"pass","metric":{"value":"3.000000"`, `"outcome":"fail","metric":{"value":"3.000000"`, 1),
-		strings.Replace(failedText, `"limit":32`, `"limit":31`, 1),
-		strings.Replace(failedText, `"observed":33`, `"observed":32`, 1),
+		strings.Replace(failedText, `"limit":64`, `"limit":63`, 1),
+		strings.Replace(failedText, `"observed":65`, `"observed":64`, 1),
 		strings.Replace(failedText, `"kind":"profile"`, `"kind":"calibration"`, 1),
 		strings.TrimSuffix(text, "\n"),
 	} {

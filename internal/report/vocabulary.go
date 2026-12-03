@@ -218,7 +218,7 @@ var runWideBudgetIDs = []string{
 // canonical observation.
 var profileBudgetSpecs = []BudgetSpec{
 	{ID: "profile_go_mod_bytes", Unit: unitBytes, Limit: 1 << 20},
-	{ID: "profile_go_mod_files", Unit: "files", Limit: 32},
+	{ID: "profile_go_mod_files", Unit: "files", Limit: 64},
 	{ID: "profile_go_paths", Unit: unitPaths, Limit: 100_000},
 	{ID: "profile_helper_elapsed", Unit: unitNanosecond, Limit: 10 * 1_000_000_000, Unobserved: true},
 	{ID: "profile_helper_stderr", Unit: unitBytes, Limit: 1 << 20, Unobserved: true},

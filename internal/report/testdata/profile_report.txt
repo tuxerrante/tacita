@@ -47,6 +47,7 @@ profile
   not_applicable_reason: (none)
   current_tree: exceptions
   checked: 2 go_mod_files
+  exceptions: 1
   evidence: 2
     fact: module_root="." go_directive="1.27"
     exception: module_root="tools" go_directive="1.21"
@@ -64,6 +65,7 @@ profile
   not_applicable_reason: (none)
   current_tree: complies
   checked: 2 go_mod_files
+  exceptions: 0
   evidence: 2
     fact: module_root="." module_path="example.com/m"
     fact: module_root="tools" module_path="example.com/m/tools"
@@ -81,6 +83,7 @@ profile
   not_applicable_reason: (none)
   current_tree: exceptions
   checked: 2 go_mod_files
+  exceptions: 1
   evidence: 1
     exception: module_root="." replacement.old_path="example.com/x" replacement.old_version="" replacement.new_path="../x" replacement.new_version=""
 
@@ -97,6 +100,7 @@ profile
   not_applicable_reason: (none)
   current_tree: complies
   checked: 2 go_mod_files
+  exceptions: 0
   evidence: 0
 
 profile
@@ -112,6 +116,7 @@ profile
   not_applicable_reason: (none)
   current_tree: complies
   checked: 2 package_directories
+  exceptions: 0
   evidence: 0
 
 profile
@@ -127,6 +132,7 @@ profile
   not_applicable_reason: (none)
   current_tree: exceptions
   checked: 2 package_directories
+  exceptions: 1
   evidence: 1
     exception: module_root="." directory="a/b\xff" depth=2
 
@@ -143,6 +149,7 @@ profile
   not_applicable_reason: (none)
   current_tree: complies
   checked: 2 package_directories
+  exceptions: 0
   evidence: 0
 
 profile
@@ -158,6 +165,7 @@ profile
   not_applicable_reason: (none)
   current_tree: exceptions
   checked: 2 go_mod_files
+  exceptions: 1
   evidence: 1
     exception: module_root="." requirement.path="github.com/onsi/ginkgo/v2" requirement.version="v2.1.0"
 

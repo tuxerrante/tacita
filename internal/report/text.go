@@ -9,7 +9,12 @@ import (
 
 // textNone marks a null field. Its parentheses keep it apart from every bare
 // word and quoted string, so a value can never render as the marker.
-const textNone = "(none)"
+const (
+	textNone = "(none)"
+	// maxRenderedFacts bounds the evidence facts text renders for one profile
+	// record; the canonical JSON holds them all.
+	maxRenderedFacts = 20
+)
 
 // RenderText writes the text rendering of a decoded tacita.report/v1 model
 // and returns the first write error.
@@ -257,14 +262,47 @@ func (p *textPrinter) profile(record Profile) {
 	p.line("  not_applicable_reason: " + optional(record.NotApplicableReason, word))
 	p.line("  current_tree: " + optional(record.Complies, currentTreeText))
 	p.line("  checked: " + checkedText(record))
-	p.line("  evidence: " + strconv.Itoa(len(record.Evidence)))
+	exceptions := 0
 	for _, fact := range record.Evidence {
-		label := "    fact: "
 		if fact.Violation {
-			label = "    exception: "
+			exceptions++
 		}
-		p.line(label + factText(fact))
 	}
+	p.line("  exceptions: " + strconv.Itoa(exceptions))
+	p.line("  evidence: " + strconv.Itoa(len(record.Evidence)))
+
+	if len(record.Evidence) <= maxRenderedFacts {
+		for _, fact := range record.Evidence {
+			p.fact(fact)
+		}
+		return
+	}
+	// A longer list is cut to the bound with its exceptions first, because a
+	// reader ratifying the rule needs the exceptions before the facts that
+	// already meet it.
+	rendered := 0
+	for _, violation := range []bool{true, false} {
+		for _, fact := range record.Evidence {
+			if fact.Violation == violation && rendered < maxRenderedFacts {
+				p.fact(fact)
+				rendered++
+			}
+		}
+	}
+	shown := min(exceptions, maxRenderedFacts)
+	p.line("    not_rendered: " + fields(
+		"exceptions", strconv.Itoa(exceptions-shown),
+		"facts", strconv.Itoa(len(record.Evidence)-exceptions-(rendered-shown)),
+	))
+}
+
+// fact writes one evidence fact of a profile record.
+func (p *textPrinter) fact(fact ProfileEvidence) {
+	label := "    fact: "
+	if fact.Violation {
+		label = "    exception: "
+	}
+	p.line(label + factText(fact))
 }
 
 // checkedText renders the number of inputs a record's rule examined with the

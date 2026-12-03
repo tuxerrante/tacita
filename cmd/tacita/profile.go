@@ -280,10 +280,12 @@ type profileInput struct {
 // read. Vendor paths and gitlinks never reach the visitor, and a path below a
 // `testdata` directory is skipped the same way: uncounted and unread.
 //
-// The listing stops at the first entry that exceeds a budget, so a run over
-// budget costs the entries up to the breach. A go.mod larger than the byte
-// budget is refused from the size the listing records, before any blob is
-// read.
+// The whole tree is listed even when an input budget is exceeded, so the
+// failure reports what the commit holds: the number of go.mod files, the size
+// of its largest go.mod, or the number of `.go` paths. Entries past a budget
+// are counted and not kept, and no blob is read once any budget is exceeded.
+// When several budgets are exceeded the failure names the first of go.mod
+// files, go.mod bytes, and `.go` paths.
 func readProfileInput(
 	ctx context.Context,
 	repository *gitlog.Repository,
@@ -291,8 +293,11 @@ func readProfileInput(
 	limits profileLimits,
 ) (profileInput, error) {
 	var (
-		input   profileInput
-		modules []gitlog.TreeEntry
+		input      profileInput
+		modules    []gitlog.TreeEntry
+		modFiles   int
+		goPaths    int
+		largestMod uint64
 	)
 	_, err := repository.EachTreeEntry(ctx, commit, func(entry gitlog.TreeEntry) error {
 		if entry.Kind != gitlog.RegularFileEntry || profile.ExcludedPath(entry.Path) {
@@ -300,29 +305,31 @@ func readProfileInput(
 		}
 		switch {
 		case isModFile(entry.Path):
-			if len(modules) == limits.modFiles {
-				return &profile.BudgetError{
-					Budget: profile.BudgetModFiles, Observed: len(modules) + 1, Limit: limits.modFiles,
-				}
+			modFiles++
+			largestMod = max(largestMod, entry.Size)
+			if modFiles <= limits.modFiles {
+				modules = append(modules, entry)
 			}
-			if entry.Size > uint64(max(limits.modFileBytes, 0)) {
-				return &profile.BudgetError{
-					Budget: profile.BudgetModFileBytes, Observed: clampSize(entry.Size), Limit: limits.modFileBytes,
-				}
-			}
-			modules = append(modules, entry)
 		case strings.HasSuffix(entry.Path, goPathSuffix):
-			if len(input.goPaths) == limits.goPaths {
-				return &profile.BudgetError{
-					Budget: profile.BudgetGoPaths, Observed: len(input.goPaths) + 1, Limit: limits.goPaths,
-				}
+			goPaths++
+			if goPaths <= limits.goPaths {
+				input.goPaths = append(input.goPaths, entry.Path)
 			}
-			input.goPaths = append(input.goPaths, entry.Path)
 		}
 		return nil
 	})
 	if err != nil {
 		return profileInput{}, err
+	}
+	switch {
+	case modFiles > limits.modFiles:
+		return profileInput{}, &profile.BudgetError{Budget: profile.BudgetModFiles, Observed: modFiles, Limit: limits.modFiles}
+	case largestMod > uint64(max(limits.modFileBytes, 0)):
+		return profileInput{}, &profile.BudgetError{
+			Budget: profile.BudgetModFileBytes, Observed: clampSize(largestMod), Limit: limits.modFileBytes,
+		}
+	case goPaths > limits.goPaths:
+		return profileInput{}, &profile.BudgetError{Budget: profile.BudgetGoPaths, Observed: goPaths, Limit: limits.goPaths}
 	}
 
 	for _, entry := range modules {

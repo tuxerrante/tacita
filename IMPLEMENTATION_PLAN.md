@@ -8,7 +8,8 @@ that pass is not enough to start the profile-only product
 
 Active milestone: extend the profile evidence beyond the
 [profile study result](docs/experiment.md#-profile-adoption-study-result),
-starting from the defects its supplementary check found
+with a human review of a repository that has exceptions, the one open item of
+the [Milestone 4 delivery sequence](#-milestone-4-delivery-sequence)
 
 Product implementation: limited to the frozen evidence-first experiment
 
@@ -252,28 +253,26 @@ with an exception was reviewed. The maintainer decided on 2026-12-02 that this
 is not enough to start the profile-only product.
 
 The supplementary check recorded with the result ran the profile command on the
-three public corpus repositories. It confirmed the reports against the trees
-and left this work, each item its own pull request:
+three public corpus repositories and confirmed the reports against the trees.
+The work it left, and where each item stands:
 
-1. show how many inputs a rule checked, so an empty evidence list is not read
-   as an unchecked rule;
-2. state in [`docs/profiles.md`](docs/profiles.md) how the `go-core` rules
-   settle the edge cases their text leaves open;
-3. decide whether `testdata` directories and the modules inside them count as
-   package directories and modules;
-4. decide what `module-topology` proposes at the first evaluation, when no
-   ratified set exists to compare with;
-5. decide whether the 32-file `go.mod` budget, which Kubernetes exceeds with
-   39, stays;
-6. report the true count when an input budget is exceeded, and say that
-   `profile_go_mod_bytes` is the largest file;
-7. make a long exception list reviewable;
-8. repeat the review with a human reviewer on a repository that has
-   exceptions.
+| Item | State |
+| --- | --- |
+| Show how many inputs a rule checked | Done: the profile record's `checked` field |
+| State how the `go-core` rules settle their edge cases | Done in [`docs/profiles.md`](docs/profiles.md#go-core) |
+| `testdata` directories and their modules | Decided 2026-12-02: they do not count; done |
+| What `module-topology` proposes at the first evaluation | Decided: the commit's own set is the proposed baseline, so it complies by definition; documented, no code change |
+| The `go.mod` file budget, which Kubernetes exceeded | Decided 2026-12-02: raised to 64; Kubernetes profiles completely |
+| Report the true count when an input budget is exceeded | Done: the tree is listed to its end and the failure reports what the commit holds |
+| Make a long exception list reviewable | Done: text renders exact counts and at most 20 facts, exceptions first; Kubernetes renders in about 300 lines |
+| `no-generic-packages` matches `utils` and not `util` | Decided: the list is the pinned source's own and is not extended; documented |
+| Repeat the review with a human reviewer on a repository that has exceptions | Open: needs the maintainer |
 
-Items 3 to 5 change a frozen rule or budget and need a maintainer decision
-before any code. Product commands, the policy manifest, and release packaging
-stay unplanned until the maintainer accepts the profile evidence as sufficient.
+The three dated amendments of 2026-12-02 in the
+[freeze record](docs/experiment.md#freeze-record) cover the `checked` field,
+the `testdata` exclusion, and the budget. The one open item needs the
+maintainer and no code. Product commands, the policy manifest, and release packaging stay
+unplanned until the maintainer accepts the profile evidence as sufficient.
 
 ## 🔍 Design review records
 
